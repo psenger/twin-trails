@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">
+  <defs>
+    <linearGradient id="woodGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FDF7E8" />
+      <stop offset="100%" stop-color="#E6D4B2" />
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="72" height="72" rx="14" fill="url(#woodGrad)" stroke="#7A6242" stroke-width="3" />
+  <rect x="9" y="9" width="62" height="62" rx="10" fill="none" stroke="#C7B08A" stroke-width="1.4" />
+  <path d="M 25 27 Q 40 12 55 27 Q 40 24 25 27 Z" fill="#764B9E" stroke="#452861" stroke-width="1.6" /><circle cx="40" cy="21" r="3" fill="#FFF8EC" />
+  <line x1="18" y1="38" x2="62" y2="38" stroke="#C7B08A" stroke-width="1.4" />
+  <circle cx="40" cy="52" r="5.5" fill="#764B9E" stroke="#26232D" stroke-width="1.2" />
+</svg>

@@ -1,0 +1,445 @@
+import Foundation
+import Observation
+import SwiftUI
+import TwinTrailsEngine
+
+public struct HandoffPrompt: Equatable, Sendable {
+    public let nextPlayer: PlayerColor
+    public let title: String
+    public let subtitle: String
+}
+
+public struct DiceRollAnimation: Equatable, Sendable {
+    public let id: UUID
+    public let startTime: Date
+    public let duration: TimeInterval
+    public let throwOffsets: [Double]
+    public let spinDirections: [Double]
+    public let phaseOffsets: [Double]
+
+    public init(id: UUID = UUID(), startTime: Date = Date(), duration: TimeInterval = 0.88) {
+        self.id = id
+        self.startTime = startTime
+        self.duration = duration
+        self.throwOffsets = [-22, 6, 24]
+        self.spinDirections = [1.0, -1.0, 1.0]
+        self.phaseOffsets = [0.0, 0.06, 0.12]
+    }
+}
+
+public struct MeepleHopAnimation: Equatable, Sendable {
+    public let id: UUID
+    public let color: PlayerColor
+    public let character: CharacterType
+    public let waypoints: [BoardPoint]
+    /// One quadratic Bezier control point per segment (`waypoints.count - 1`).
+    public let controlPoints: [BoardPoint]
+    public let startTime: Date
+    public let totalDuration: TimeInterval
+
+    public init(
+        id: UUID = UUID(),
+        color: PlayerColor,
+        character: CharacterType,
+        waypoints: [BoardPoint],
+        controlPoints: [BoardPoint],
+        startTime: Date = Date(),
+        totalDuration: TimeInterval? = nil
+    ) {
+        self.id = id
+        self.color = color
+        self.character = character
+        self.waypoints = waypoints
+        self.controlPoints = controlPoints
+        self.startTime = startTime
+        let steps = max(1, waypoints.count - 1)
+        // Leisurely, unhurried human tabletop pick-up, carry, drop & wooden wobble (~2.0s for 1 step, ~2.55s for 2, ~3.1s for 3)
+        self.totalDuration = totalDuration ?? (1.45 + Double(min(steps, 4)) * 0.55)
+    }
+}
+
+@MainActor
+@Observable
+public final class GameSessionViewModel {
+    public var history: MatchHistory?
+    public var configuration: MatchConfiguration = MatchConfiguration()
+
+    public var handoffPrompt: HandoffPrompt?
+    public var showingHelp: Bool = false
+    public var showingSaveSheet: Bool = false
+    public var showingLoadSheet: Bool = false
+    public var showingMoveLog: Bool = false
+    public var showingLiveScores: Bool = false
+    public var activeDiceRoll: DiceRollAnimation?
+    public var activeMeepleAnimation: MeepleHopAnimation?
+    public var lastErrorMessage: String?
+    public var setAsideSaveURL: URL?
+
+    public var isRollingAnimation: Bool {
+        activeDiceRoll != nil
+    }
+    public var hasSavedMatch: Bool = false
+
+    // Hover path preview on board
+    public var hoveredCoastalPath: [Int] = []
+    public var hoveredMerchantPath: [MerchantNodeID] = []
+    public var hoveredArtistPath: [Int] = []
+
+    public let saveStore: SaveStore
+    public let saveSlots: any SaveSlots
+    public let soundEngine: SoundPlaying
+
+    public var isMuted: Bool {
+        didSet {
+            soundEngine.isMuted = isMuted
+        }
+    }
+
+    public init(
+        saveStore: SaveStore = SaveStore(),
+        saveSlots: (any SaveSlots)? = nil,
+        soundEngine: SoundPlaying? = nil
+    ) {
+        self.saveStore = saveStore
+        self.saveSlots = saveSlots ?? FileSaveSlots(directory: saveStore.savesDirectory)
+        let engine = soundEngine ?? SynthesizedSoundEngine()
+        self.soundEngine = engine
+        self.isMuted = engine.isMuted
+        self.hasSavedMatch = saveStore.hasAutosave
+    }
+
+    public var state: GameState? {
+        history?.current
+    }
+
+    public var canUndo: Bool {
+        history?.canUndo ?? false
+    }
+
+    public var canRedo: Bool {
+        history?.canRedo ?? false
+    }
+
+    public func startNewMatch(configuration: MatchConfiguration? = nil) {
+        if let configuration {
+            self.configuration = configuration
+        }
+        let initial = GameState.newMatch(configuration: self.configuration)
+        self.history = MatchHistory(initialState: initial)
+        self.handoffPrompt = nil
+        self.activeDiceRoll = nil
+        self.activeMeepleAnimation = nil
+        self.lastErrorMessage = nil
+        clearHoverPaths()
+        persistAutosave()
+    }
+
+    public func returnToSetup() {
+        persistAutosave()
+        self.history = nil
+        self.handoffPrompt = nil
+        clearHoverPaths()
+    }
+
+    public var canSaveGame: Bool {
+        guard let state else { return false }
+        if case .gameOver = state.phase { return false }
+        return true
+    }
+
+    public var suggestedSaveName: String {
+        "Turn \(state?.turnNumber ?? 1)"
+    }
+
+    public func savedGames() -> [SavedGameSummary] {
+        saveSlots.list()
+    }
+
+    @discardableResult
+    public func saveGame(named name: String, replacing targetID: UUID? = nil) throws -> SavedGameSummary {
+        guard let history, canSaveGame else { throw SaveSlotError.noGame }
+        return try saveSlots.write(name: name, history: history, replacing: targetID)
+    }
+
+    public func deleteSavedGame(id: UUID) throws {
+        try saveSlots.remove(id: id)
+    }
+
+    public func loadGame(id: UUID) throws {
+        let saved = try saveSlots.load(id: id)
+        self.history = saved.history
+        self.configuration = saved.history.current.configuration
+        self.handoffPrompt = nil
+        self.activeDiceRoll = nil
+        self.activeMeepleAnimation = nil
+        self.lastErrorMessage = nil
+        clearHoverPaths()
+        persistAutosave()
+    }
+
+    public func openSaveSheet() {
+        guard canSaveGame else { return }
+        showingLoadSheet = false
+        showingSaveSheet = true
+    }
+
+    public func openLoadSheet() {
+        showingSaveSheet = false
+        showingLoadSheet = true
+    }
+
+    @discardableResult
+    public func resumeAutosaveIfAvailable() -> Bool {
+        if saveStore.resumeWasInterrupted {
+            setAsideSaveURL = saveStore.setAsideCrashedAutosave()
+            hasSavedMatch = saveStore.hasAutosave
+            return false
+        }
+        guard saveStore.hasAutosave else { return false }
+        do {
+            try saveStore.markResuming()
+            let loaded = try saveStore.loadAutosave()
+            self.history = loaded
+            self.configuration = loaded.current.configuration
+            self.handoffPrompt = nil
+            self.activeDiceRoll = nil
+            self.activeMeepleAnimation = nil
+            self.lastErrorMessage = nil
+            clearHoverPaths()
+            saveStore.resumeSucceeded()
+            return true
+        } catch {
+            saveStore.resumeSucceeded()
+            self.lastErrorMessage = "Could not load saved match: \(error.localizedDescription)"
+            return false
+        }
+    }
+
+    public func resumeSavedMatch() {
+        _ = resumeAutosaveIfAvailable()
+    }
+
+    public func perform(_ action: GameAction) {
+        guard var currentHistory = history else { return }
+        let before = currentHistory.current
+        let previousActor = before.currentActor
+
+        do {
+            let hopAnimation = makeMeepleHopAnimation(for: action, before: before)
+            let after = try currentHistory.apply(action)
+            self.history = currentHistory
+            self.lastErrorMessage = nil
+            clearHoverPaths()
+
+            if let hopAnimation {
+                triggerMeepleHopAnimation(hopAnimation)
+            }
+
+            playSound(for: action, before: before, after: after)
+
+            if case .rollDice = action {
+                triggerDiceRollAnimation()
+            }
+
+            // Detect actor transition for Pass-the-Mac handoff cue
+            if let nextActor = after.currentActor, let prev = previousActor, nextActor != prev {
+                self.handoffPrompt = makeHandoffPrompt(for: after, nextActor: nextActor)
+            } else {
+                self.handoffPrompt = nil
+            }
+
+            if case .gameOver = after.phase {
+                saveStore.clearAutosave()
+                hasSavedMatch = false
+            } else {
+                persistAutosave()
+            }
+        } catch {
+            self.lastErrorMessage = error.localizedDescription
+        }
+    }
+
+    public func dismissHandoff() {
+        handoffPrompt = nil
+    }
+
+    public func undo() {
+        guard var currentHistory = history, currentHistory.canUndo else { return }
+        _ = currentHistory.undo()
+        self.history = currentHistory
+        self.handoffPrompt = nil
+        self.activeDiceRoll = nil
+        self.activeMeepleAnimation = nil
+        self.lastErrorMessage = nil
+        clearHoverPaths()
+        persistAutosave()
+    }
+
+    public func redo() {
+        guard var currentHistory = history, currentHistory.canRedo else { return }
+        _ = currentHistory.redo()
+        self.history = currentHistory
+        self.handoffPrompt = nil
+        self.activeDiceRoll = nil
+        self.activeMeepleAnimation = nil
+        self.lastErrorMessage = nil
+        clearHoverPaths()
+        persistAutosave()
+    }
+
+    public func toggleMute() {
+        isMuted.toggle()
+    }
+
+    public func clearHoverPaths() {
+        hoveredCoastalPath = []
+        hoveredMerchantPath = []
+        hoveredArtistPath = []
+    }
+
+    private func persistAutosave() {
+        guard let history else { return }
+        try? saveStore.saveAutosave(history)
+        hasSavedMatch = saveStore.hasAutosave
+    }
+
+    private func triggerDiceRollAnimation() {
+        let roll = DiceRollAnimation()
+        activeDiceRoll = roll
+        let rollID = roll.id
+        let waitMs = Int((roll.duration + 0.06) * 1000)
+
+        // Subtle secondary wooden clatter taps as dice bounce & settle
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(210))
+            if self?.activeDiceRoll?.id == rollID {
+                self?.soundEngine.play(.meepleMove)
+            }
+            try? await Task.sleep(for: .milliseconds(240))
+            if self?.activeDiceRoll?.id == rollID {
+                self?.soundEngine.play(.meepleMove)
+            }
+        }
+
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(waitMs))
+            if self?.activeDiceRoll?.id == rollID {
+                self?.activeDiceRoll = nil
+            }
+        }
+    }
+
+    private func triggerMeepleHopAnimation(_ animation: MeepleHopAnimation) {
+        activeMeepleAnimation = animation
+        let animID = animation.id
+        let dropSoundMs = Int(animation.totalDuration * 0.84 * 1000)
+        let waitMs = Int((animation.totalDuration + 0.06) * 1000)
+
+        // Play the crisp wooden set-down tap right as the piece lands
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(dropSoundMs))
+            if self?.activeMeepleAnimation?.id == animID {
+                self?.soundEngine.play(.meepleMove)
+            }
+        }
+
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(waitMs))
+            if self?.activeMeepleAnimation?.id == animID {
+                self?.activeMeepleAnimation = nil
+            }
+        }
+    }
+
+    private func makeMeepleHopAnimation(for action: GameAction, before: GameState) -> MeepleHopAnimation? {
+        guard case .awaitingDestination(let actor, let die, _) = before.phase else { return nil }
+        switch action {
+        case .movePilgrim:
+            let move = MovementCalculator.pilgrimMove(for: actor, dieValue: die.value, in: before)
+            let pts = move.path.map { before.topology.coastalNode($0).position }
+            guard pts.count >= 2 else { return nil }
+            let ctrls = (0..<(move.path.count - 1)).map { idx in
+                BoardCurves.coastalControlPoint(from: move.path[idx])
+            }
+            return MeepleHopAnimation(color: actor, character: .pilgrim, waypoints: pts, controlPoints: ctrls)
+
+        case .moveMerchant(let path):
+            let pts = path.map { before.topology.position(of: $0) }
+            guard pts.count >= 2 else { return nil }
+            let ctrls = (0..<(path.count - 1)).map { idx in
+                BoardCurves.orangeRoadControlPoint(from: path[idx], to: path[idx + 1], topology: before.topology)
+            }
+            return MeepleHopAnimation(color: actor, character: .merchant, waypoints: pts, controlPoints: ctrls)
+
+        case .moveArtist(let path):
+            let pts = path.map { before.topology.region($0).center }
+            guard pts.count >= 2 else { return nil }
+            let ctrls = (0..<(pts.count - 1)).map { idx in
+                BoardCurves.artistArcControlPoint(from: pts[idx], to: pts[idx + 1])
+            }
+            return MeepleHopAnimation(color: actor, character: .artist, waypoints: pts, controlPoints: ctrls)
+
+        default:
+            return nil
+        }
+    }
+
+    private func playSound(for action: GameAction, before: GameState, after: GameState) {
+        if case .gameOver = after.phase {
+            soundEngine.play(.endgame)
+            return
+        }
+        let slabIncreased = (after.purple.goldSlabs > before.purple.goldSlabs) || (after.green.goldSlabs > before.green.goldSlabs)
+        if slabIncreased {
+            soundEngine.play(.goldSlab)
+            return
+        }
+        switch action {
+        case .rollDice:
+            soundEngine.play(.diceRoll)
+        case .movePilgrim, .moveMerchant, .moveArtist:
+            // Landing tap is timed with the piece set-down in triggerMeepleHopAnimation
+            break
+        case .sellWares, .resolvePilgrimSpace:
+            let coinsIncreased = (after.purple.coins != before.purple.coins) || (after.green.coins != before.green.coins)
+            soundEngine.play(coinsIncreased ? .coinGain : .meepleMove)
+        case .artistPaint, .artistGift:
+            soundEngine.play(.tileFlip)
+        case .claimOrStealWaveTile, .spendHotSpring:
+            soundEngine.play(.waveClaim)
+        default:
+            break
+        }
+    }
+
+    private func makeHandoffPrompt(for state: GameState, nextActor: PlayerColor) -> HandoffPrompt {
+        let name = state.configuration.name(for: nextActor)
+        switch state.phase {
+        case .awaitingRoll:
+            return HandoffPrompt(
+                nextPlayer: nextActor,
+                title: "Pass to \(name)",
+                subtitle: "Turn \(state.turnNumber) — Roll all 3 character dice."
+            )
+        case .awaitingDieSelection(_, let pickIndex):
+            let pickLabel = pickIndex == 0 ? "1st Pick" : (pickIndex == 1 ? "2nd Pick" : "3rd Pick")
+            return HandoffPrompt(
+                nextPlayer: nextActor,
+                title: "Pass to \(name)",
+                subtitle: "\(pickLabel) — Draft an available character die."
+            )
+        case .awaitingSpaceAction(_, .robustMerchantOverflowDiscard, _, _):
+            return HandoffPrompt(
+                nextPlayer: nextActor,
+                title: "Pass to \(name)",
+                subtitle: "Robust Merchant was stolen! Choose 1 Ware to return to the bag."
+            )
+        default:
+            return HandoffPrompt(
+                nextPlayer: nextActor,
+                title: "Pass to \(name)",
+                subtitle: "Your turn to act."
+            )
+        }
+    }
+}

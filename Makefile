@@ -1,0 +1,70 @@
+.PHONY: test debug build run dmg release-prepare release-dmg release-draft release icon clean help
+
+APP_NAME = Twin Trails
+BUNDLE_ID ?= dev.psenger.TwinTrails
+VERSION = $(shell tr -d '[:space:]' < VERSION)
+RELEASE_REF ?= origin/main
+NOTARY_PROFILE ?= twintrails-notary
+GITHUB_REPO ?= psenger/twin-trails
+export RELEASE_VERSION RELEASE_REF NOTARY_PROFILE NOTARY_KEYCHAIN SIGNING_IDENTITY BUNDLE_ID GITHUB_REPO SWIFT_BUILD_FLAGS
+
+test:
+	swift test $(SWIFT_BUILD_FLAGS)
+
+debug:
+	/bin/bash scripts/bundle-app.sh debug
+
+# Release build of the Mac app into build/Twin Trails.app.
+build:
+	/bin/bash scripts/bundle-app.sh release
+
+# Build, install the app in ~/Applications/TwinTrailsDev and open it.
+run: build
+	rm -rf "$(HOME)/Applications/TwinTrailsDev"
+	mkdir -p "$(HOME)/Applications/TwinTrailsDev"
+	ditto "build/$(APP_NAME).app" "$(HOME)/Applications/TwinTrailsDev/$(APP_NAME).app"
+	open -n "$(HOME)/Applications/TwinTrailsDev/$(APP_NAME).app"
+	@echo "Installed and opened $(HOME)/Applications/TwinTrailsDev/$(APP_NAME).app"
+
+# A universal Release build (Apple silicon + Intel), signed ad hoc, in a disk image
+# with a link to Applications.
+dmg:
+	UNIVERSAL=1 OUTPUT_DIR=build/release /bin/bash scripts/bundle-app.sh release
+	rm -rf build/dmg
+	mkdir -p build/dmg
+	ditto "build/release/$(APP_NAME).app" "build/dmg/$(APP_NAME).app"
+	ln -s /Applications build/dmg/Applications
+	hdiutil create -volname "$(APP_NAME)" -srcfolder build/dmg -ov -format UDZO "build/TwinTrails-$(VERSION).dmg"
+	@echo "Built build/TwinTrails-$(VERSION).dmg"
+
+release-prepare:
+	/bin/bash scripts/prepare-release.sh
+
+release-dmg:
+	/bin/bash scripts/release-mac.sh dmg
+
+release-draft:
+	/bin/bash scripts/release-mac.sh draft
+
+release:
+	/bin/bash scripts/release-mac.sh publish
+
+icon:
+	/bin/bash scripts/build-icon.sh
+
+clean:
+	rm -rf build .build
+
+help:
+	@echo "make test                                    run all engine and UI tests"
+	@echo "make debug                                   Debug build of Twin Trails.app into build/"
+	@echo "make build                                   Release build of Twin Trails.app into build/"
+	@echo "make run                                     build, install in ~/Applications/TwinTrailsDev and open it"
+	@echo "make dmg                                     universal ad-hoc Release DMG at build/TwinTrails-<version>.dmg"
+	@echo "make release-prepare RELEASE_VERSION=x.y.z   update VERSION and cut CHANGELOG.md"
+	@echo "make release-dmg                             build, Developer ID sign, notarize, staple, and verify universal DMG"
+	@echo "make release-draft                           upload the verified DMG to a GitHub release draft"
+	@echo "make release                                 publish the verified DMG and its v<version> tag on GitHub"
+	@echo "make icon                                    rebuild Resources/AppIcon/AppIcon.icns from AppIcon.svg"
+	@echo "make clean                                   remove build/ and .build/"
+	@echo "make help                                    this list"

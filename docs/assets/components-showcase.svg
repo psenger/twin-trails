@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320">
+  <rect x="0" y="0" width="1200" height="320" rx="16" fill="#F8F2E4" stroke="#C9BDA7" stroke-width="2" />
+  <text x="600" y="38" font-size="22" font-weight="bold" text-anchor="middle" fill="#26232D">Scoring Pillars &amp; Core Components</text>
+
+  <!-- Faith -->
+  <g transform="translate(28,64)">
+    <rect x="0" y="0" width="364" height="226" rx="14" fill="#FFFDF8" stroke="#3E5C76" stroke-width="2" />
+    <text x="182" y="32" font-size="17" font-weight="bold" text-anchor="middle" fill="#3E5C76">Faith Points · Max 54 VP</text>
+    <text x="182" y="56" font-size="13" text-anchor="middle" fill="#5A5248">Temple Track (1–9) × Garden Track (1–6)</text>
+    <rect x="34" y="80" width="296" height="44" rx="8" fill="#FBF4E4" stroke="#C43B2B" stroke-width="1.6" />
+    <text x="182" y="107" font-size="14" font-weight="bold" text-anchor="middle" fill="#C43B2B">Temple 1 · 2 · 3 · 4 · 5 · 6 · 7 · 8 · 9</text>
+    <rect x="34" y="138" width="296" height="44" rx="8" fill="#F4F9EE" stroke="#3F7A4D" stroke-width="1.6" />
+    <text x="182" y="165" font-size="14" font-weight="bold" text-anchor="middle" fill="#3F7A4D">Garden 1 · 2 · 3 · 4 · 5 · 6</text>
+    <text x="182" y="208" font-size="12" text-anchor="middle" fill="#5A5248">Reaching Temple 9 or Garden 6 triggers endgame</text>
+  </g>
+
+  <!-- Commerce -->
+  <g transform="translate(418,64)">
+    <rect x="0" y="0" width="364" height="226" rx="14" fill="#FFFDF8" stroke="#DF622C" stroke-width="2" />
+    <text x="182" y="32" font-size="17" font-weight="bold" text-anchor="middle" fill="#DF622C">Commerce Points · Max 45 VP</text>
+    <text x="182" y="56" font-size="13" text-anchor="middle" fill="#5A5248">Every 10 Coins → 1 Mandatory Gold Slab</text>
+    <g transform="translate(26,84)">
+      <rect x="0" y="0" width="48" height="44" rx="8" fill="#FCE286" stroke="#8C6014" stroke-width="1.8" />
+      <text x="24" y="27" font-size="14" font-weight="bold" text-anchor="middle" fill="#593B08">5</text>
+      <rect x="53" y="0" width="48" height="44" rx="8" fill="#FCE286" stroke="#8C6014" stroke-width="1.8" />
+      <text x="77" y="27" font-size="14" font-weight="bold" text-anchor="middle" fill="#593B08">10</text>
+      <rect x="106" y="0" width="48" height="44" rx="8" fill="#FCE286" stroke="#8C6014" stroke-width="1.8" />
+      <text x="130" y="27" font-size="14" font-weight="bold" text-anchor="middle" fill="#593B08">18</text>
+      <rect x="159" y="0" width="48" height="44" rx="8" fill="#FCE286" stroke="#8C6014" stroke-width="1.8" />
+      <text x="183" y="27" font-size="14" font-weight="bold" text-anchor="middle" fill="#593B08">26</text>
+      <rect x="212" y="0" width="48" height="44" rx="8" fill="#FCE286" stroke="#8C6014" stroke-width="1.8" />
+      <text x="236" y="27" font-size="14" font-weight="bold" text-anchor="middle" fill="#593B08">35</text>
+      <rect x="265" y="0" width="48" height="44" rx="8" fill="#E5B437" stroke="#754E0C" stroke-width="2" />
+      <text x="289" y="27" font-size="14" font-weight="bold" text-anchor="middle" fill="#4A2E05">45</text>
+    </g>
+    <text x="182" y="164" font-size="13" text-anchor="middle" fill="#3D3847">26 Wares: 5 Kimono · 6 Pottery · 7 Doll · 8 Fan</text>
+    <text x="182" y="208" font-size="12" text-anchor="middle" fill="#5A5248">Filling the 6th Gold Slab triggers endgame</text>
+  </g>
+
+  <!-- Culture -->
+  <g transform="translate(808,64)">
+    <rect x="0" y="0" width="364" height="226" rx="14" fill="#FFFDF8" stroke="#6B3FA0" stroke-width="2" />
+    <text x="182" y="32" font-size="17" font-weight="bold" text-anchor="middle" fill="#6B3FA0">Culture Points · Max 40 VP</text>
+    <text x="182" y="56" font-size="13" text-anchor="middle" fill="#5A5248">2×5 Painting Grid Revealed &amp; Gifted in Order</text>
+    <g transform="translate(36,78)">
+      <rect x="0" y="0" width="52" height="38" rx="6" fill="#EFE7F9" stroke="#6B3FA0" stroke-width="1.5" />
+      <text x="26" y="24" font-size="13" font-weight="bold" text-anchor="middle" fill="#6B3FA0">1</text>
+      <rect x="60" y="0" width="52" height="38" rx="6" fill="#EFE7F9" stroke="#6B3FA0" stroke-width="1.5" />
+      <text x="86" y="24" font-size="13" font-weight="bold" text-anchor="middle" fill="#6B3FA0">3</text>
+      <rect x="120" y="0" width="52" height="38" rx="6" fill="#EFE7F9" stroke="#6B3FA0" stroke-width="1.5" />
+      <text x="146" y="24" font-size="13" font-weight="bold" text-anchor="middle" fill="#6B3FA0">6</text>
+      <rect x="180" y="0" width="52" height="38" rx="6" fill="#EFE7F9" stroke="#6B3FA0" stroke-width="1.5" />
+      <text x="206" y="24" font-size="13" font-weight="bold" text-anchor="middle" fill="#6B3FA0">10</text>
+      <rect x="240" y="0" width="52" height="38" rx="6" fill="#EFE7F9" stroke="#6B3FA0" stroke-width="1.5" />
+      <text x="266" y="24" font-size="13" font-weight="bold" text-anchor="middle" fill="#6B3FA0">14</text>
+
+      <rect x="0" y="48" width="52" height="38" rx="6" fill="#EFE7F9" stroke="#6B3FA0" stroke-width="1.5" />
+      <text x="26" y="72" font-size="13" font-weight="bold" text-anchor="middle" fill="#6B3FA0">18</text>
+      <rect x="60" y="48" width="52" height="38" rx="6" fill="#EFE7F9" stroke="#6B3FA0" stroke-width="1.5" />
+      <text x="86" y="72" font-size="13" font-weight="bold" text-anchor="middle" fill="#6B3FA0">23</text>
+      <rect x="120" y="48" width="52" height="38" rx="6" fill="#EFE7F9" stroke="#6B3FA0" stroke-width="1.5" />
+      <text x="146" y="72" font-size="13" font-weight="bold" text-anchor="middle" fill="#6B3FA0">28</text>
+      <rect x="180" y="48" width="52" height="38" rx="6" fill="#EFE7F9" stroke="#6B3FA0" stroke-width="1.5" />
+      <text x="206" y="72" font-size="13" font-weight="bold" text-anchor="middle" fill="#6B3FA0">34</text>
+      <rect x="240" y="48" width="52" height="38" rx="6" fill="#6B3FA0" stroke="#3E2063" stroke-width="1.8" />
+      <text x="266" y="72" font-size="13" font-weight="bold" text-anchor="middle" fill="#FFFFFF">40</text>
+    </g>
+    <text x="182" y="208" font-size="12" text-anchor="middle" fill="#5A5248">Gifting your 10th Painting triggers endgame</text>
+  </g>
+</svg>

@@ -1,0 +1,135 @@
+import Foundation
+import Testing
+import TwinTrailsEngine
+@testable import TwinTrailsUI
+
+@Suite("Session ViewModel & SaveStore Tests")
+struct SessionAndPersistenceUITests {
+    @Test @MainActor func saveStoreRoundTripsAndViewModelHandlesUndoRedoAndHandoff() throws {
+        let tempDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("TwinTrailsTest-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+
+        let store = SaveStore(directory: tempDir)
+        let sound = NoOpSoundEngine()
+        let vm = GameSessionViewModel(saveStore: store, soundEngine: sound)
+
+        #expect(!vm.hasSavedMatch)
+        vm.startNewMatch(configuration: MatchConfiguration(purpleName: "Aiko", greenName: "Kenji", compassPlayer: .purple, waveTileMode: .random, seed: 4242))
+        #expect(vm.hasSavedMatch)
+        #expect(!vm.canUndo)
+
+        // Roll dice -> plays dice sound and enables undo
+        vm.perform(.rollDice)
+        #expect(vm.canUndo)
+        #expect(sound.playedEffects.contains(.diceRoll))
+
+        // Select Pilgrim, move, skip -> actor switches to Green -> handoff prompt appears!
+        vm.perform(.selectDie(.pilgrim))
+        if let move = vm.state.flatMap({ LegalActionGenerator.legalActions(in: $0).first }) {
+            vm.perform(move)
+        }
+        if case .awaitingSpaceAction = vm.state?.phase {
+            vm.perform(.skipSpaceAction)
+        }
+        #expect(vm.state?.currentActor == .green)
+        #expect(vm.handoffPrompt?.nextPlayer == .green)
+
+        // Verify Undo & Redo
+        let beforeUndo = vm.state
+        vm.undo()
+        #expect(vm.state != beforeUndo)
+        #expect(vm.canRedo)
+        vm.redo()
+        #expect(vm.state == beforeUndo)
+
+        // Verify resuming in a fresh ViewModel restores exact state from disk
+        let vm2 = GameSessionViewModel(saveStore: store, soundEngine: NoOpSoundEngine())
+        #expect(vm2.hasSavedMatch)
+        #expect(vm2.resumeAutosaveIfAvailable())
+        #expect(vm2.history == vm.history)
+    }
+
+    @Test @MainActor func namedSaveSlotsEnforceLimitOrderingReplaceDeleteAndLoad() throws {
+        let tempDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("TwinTrailsSavesTest-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+
+        let store = SaveStore(directory: tempDir)
+        let slots = FileSaveSlots(directory: store.savesDirectory)
+        let vm = GameSessionViewModel(saveStore: store, saveSlots: slots, soundEngine: NoOpSoundEngine())
+
+        // No game active yet -> cannot save
+        #expect(!vm.canSaveGame)
+        #expect(throws: SaveSlotError.noGame) {
+            try vm.saveGame(named: "Early")
+        }
+
+        vm.startNewMatch(configuration: MatchConfiguration(purpleName: "Sora", greenName: "Ren", seed: 101))
+        #expect(vm.canSaveGame)
+        #expect(vm.suggestedSaveName == "Turn 1")
+
+        // Blank name rejected
+        #expect(throws: SaveSlotError.blankName) {
+            try vm.saveGame(named: "   \n  ")
+        }
+
+        // Long names trimmed and clipped to 30 chars
+        let longName = "  " + String(repeating: "A", count: 45) + "  "
+        let first = try vm.saveGame(named: longName)
+        #expect(first.name.count == SaveLimit.maxNameLength)
+
+        // Save 4 more slots (reaching max 5) — autosave does NOT count toward the 5-slot cap
+        vm.perform(.rollDice)
+        let rolledHistory = vm.history
+        var ids = [first.id]
+        for i in 2...SaveLimit.maxSaves {
+            let summary = try vm.saveGame(named: "Slot \(i)")
+            ids.append(summary.id)
+        }
+        #expect(vm.savedGames().count == SaveLimit.maxSaves)
+
+        // 6th new save fails with .full
+        #expect(throws: SaveSlotError.full) {
+            try vm.saveGame(named: "Overflow")
+        }
+
+        // Replacing an existing slot succeeds even when full
+        let replaced = try vm.saveGame(named: "Replaced Slot 2", replacing: ids[1])
+        #expect(replaced.id == ids[1])
+        #expect(replaced.name == "Replaced Slot 2")
+        #expect(vm.savedGames().count == SaveLimit.maxSaves)
+
+        // Start a brand-new different match, then load the replaced slot and confirm exact restoration
+        vm.startNewMatch(configuration: MatchConfiguration(purpleName: "Other", greenName: "Match", seed: 999))
+        #expect(vm.history != rolledHistory)
+        try vm.loadGame(id: replaced.id)
+        #expect(vm.history == rolledHistory)
+
+        // Deleting a slot reduces count and frees a slot
+        try vm.deleteSavedGame(id: first.id)
+        #expect(vm.savedGames().count == SaveLimit.maxSaves - 1)
+        _ = try vm.saveGame(named: "Fresh Fifth")
+        #expect(vm.savedGames().count == SaveLimit.maxSaves)
+    }
+
+    @Test @MainActor func interruptedResumeSetsAsideCrashedAutosave() throws {
+        let tempDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("TwinTrailsCrashGuard-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+
+        let store = SaveStore(directory: tempDir)
+        let vm = GameSessionViewModel(saveStore: store, soundEngine: NoOpSoundEngine())
+        vm.startNewMatch(configuration: MatchConfiguration(seed: 77))
+        #expect(store.hasAutosave)
+
+        // Simulate a crash while resuming (marker left behind)
+        try store.markResuming()
+        let vmAfterCrash = GameSessionViewModel(saveStore: store, soundEngine: NoOpSoundEngine())
+        let resumed = vmAfterCrash.resumeAutosaveIfAvailable()
+        #expect(!resumed)
+        #expect(vmAfterCrash.setAsideSaveURL != nil)
+        #expect(!store.hasAutosave)
+        #expect(!store.resumeWasInterrupted)
+    }
+}

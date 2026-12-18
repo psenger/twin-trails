@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 220">
+  <rect x="0" y="0" width="1200" height="220" rx="16" fill="#F8F2E4" stroke="#C9BDA7" stroke-width="2" />
+  <text x="600" y="36" font-size="20" font-weight="bold" text-anchor="middle" fill="#26232D">The 3-Die Draft Pass-and-Play Turn Cycle</text>
+
+  <!-- Step 1 -->
+  <g transform="translate(26,64)">
+    <rect x="0" y="0" width="206" height="126" rx="12" fill="#EFE7F9" stroke="#6B3FA0" stroke-width="2.2" />
+    <text x="103" y="30" font-size="15" font-weight="bold" text-anchor="middle" fill="#6B3FA0">1. Roll 3 Dice</text>
+    <text x="103" y="64" font-size="13" text-anchor="middle" fill="#26232D">Active player rolls</text>
+    <text x="103" y="84" font-size="13" text-anchor="middle" fill="#26232D">Pilgrim, Merchant,</text>
+    <text x="103" y="104" font-size="13" text-anchor="middle" fill="#26232D">&amp; Artist dice (1–3).</text>
+  </g>
+  <polygon points="242,120 258,127 242,134" fill="#8C7B61" />
+
+  <!-- Step 2 -->
+  <g transform="translate(266,64)">
+    <rect x="0" y="0" width="206" height="126" rx="12" fill="#EFE7F9" stroke="#6B3FA0" stroke-width="2.2" />
+    <text x="103" y="30" font-size="15" font-weight="bold" text-anchor="middle" fill="#6B3FA0">2. 1st Pick (Active)</text>
+    <text x="103" y="64" font-size="13" text-anchor="middle" fill="#26232D">Draft 1 of 3 dice,</text>
+    <text x="103" y="84" font-size="13" text-anchor="middle" fill="#26232D">move character exact</text>
+    <text x="103" y="104" font-size="13" text-anchor="middle" fill="#26232D">steps &amp; act.</text>
+  </g>
+  <polygon points="482,120 498,127 482,134" fill="#8C7B61" />
+
+  <!-- Step 3 -->
+  <g transform="translate(506,64)">
+    <rect x="0" y="0" width="206" height="126" rx="12" fill="#E3F5EB" stroke="#277A56" stroke-width="2.2" />
+    <text x="103" y="30" font-size="15" font-weight="bold" text-anchor="middle" fill="#277A56">3. 2nd Pick (Pass)</text>
+    <text x="103" y="64" font-size="13" text-anchor="middle" fill="#26232D">Pass the Mac! Opponent</text>
+    <text x="103" y="84" font-size="13" text-anchor="middle" fill="#26232D">drafts 1 of the 2</text>
+    <text x="103" y="104" font-size="13" text-anchor="middle" fill="#26232D">remaining dice.</text>
+  </g>
+  <polygon points="722,120 738,127 722,134" fill="#8C7B61" />
+
+  <!-- Step 4 -->
+  <g transform="translate(746,64)">
+    <rect x="0" y="0" width="206" height="126" rx="12" fill="#EFE7F9" stroke="#6B3FA0" stroke-width="2.2" />
+    <text x="103" y="30" font-size="15" font-weight="bold" text-anchor="middle" fill="#6B3FA0">4. 3rd Pick (Active)</text>
+    <text x="103" y="64" font-size="13" text-anchor="middle" fill="#26232D">Active player resolves</text>
+    <text x="103" y="84" font-size="13" text-anchor="middle" fill="#26232D">the final remaining</text>
+    <text x="103" y="104" font-size="13" text-anchor="middle" fill="#26232D">die (+ Hot Spring).</text>
+  </g>
+  <polygon points="962,120 978,127 962,134" fill="#8C7B61" />
+
+  <!-- Step 5 -->
+  <g transform="translate(986,64)">
+    <rect x="0" y="0" width="188" height="126" rx="12" fill="#FCECE2" stroke="#DF622C" stroke-width="2.2" />
+    <text x="94" y="30" font-size="15" font-weight="bold" text-anchor="middle" fill="#DF622C">5. Pass Dice</text>
+    <text x="94" y="64" font-size="13" text-anchor="middle" fill="#26232D">Opponent becomes</text>
+    <text x="94" y="84" font-size="13" text-anchor="middle" fill="#26232D">Active Roller for</text>
+    <text x="94" y="104" font-size="13" text-anchor="middle" fill="#26232D">the next turn.</text>
+  </g>
+</svg>
