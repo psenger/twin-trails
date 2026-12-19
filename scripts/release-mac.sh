@@ -37,7 +37,7 @@ asset=TwinTrails-$version.dmg
 release_dir="$root/build/distribution/$tag/$commit"
 dmg="$release_dir/$asset"
 receipt="$release_dir/notary-submission.plist"
-profile=(--keychain-profile "${NOTARY_PROFILE:-twintrails-notary}")
+profile=(--keychain-profile "${NOTARY_PROFILE:-twin-trails}")
 if [[ -n ${NOTARY_KEYCHAIN:-} ]]; then
   profile+=(--keychain "$NOTARY_KEYCHAIN")
 fi

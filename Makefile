@@ -4,9 +4,9 @@ APP_NAME = Twin Trails
 BUNDLE_ID ?= dev.psenger.TwinTrails
 VERSION = $(shell tr -d '[:space:]' < VERSION)
 RELEASE_REF ?= origin/main
-NOTARY_PROFILE ?= twintrails-notary
+NOTARY_PROFILE ?= twin-trails
 GITHUB_REPO ?= psenger/twin-trails
-export RELEASE_VERSION RELEASE_REF NOTARY_PROFILE NOTARY_KEYCHAIN SIGNING_IDENTITY BUNDLE_ID GITHUB_REPO SWIFT_BUILD_FLAGS
+export RELEASE_VERSION RELEASE_BUMP RELEASE_REF NOTARY_PROFILE NOTARY_KEYCHAIN SIGNING_IDENTITY BUNDLE_ID GITHUB_REPO SWIFT_BUILD_FLAGS
 
 test:
 	swift test $(SWIFT_BUILD_FLAGS)
@@ -86,7 +86,8 @@ help:
 	@echo "make build                                   Release build of Twin Trails.app into build/"
 	@echo "make run                                     build, install in ~/Applications/TwinTrailsDev and open it"
 	@echo "make dmg                                     universal ad-hoc Release DMG at build/TwinTrails-<version>.dmg"
-	@echo "make release-prepare RELEASE_VERSION=x.y.z   update VERSION and cut CHANGELOG.md"
+	@echo "make release-prepare RELEASE_BUMP=patch|minor|major  bump SemVer, sync Swift versions, and cut CHANGELOG.md"
+	@echo "make release-prepare RELEASE_VERSION=x.y.z           set explicit SemVer, sync Swift versions, and cut CHANGELOG.md"
 	@echo "make release-dmg                             build, Developer ID sign, notarize, staple, and verify universal DMG"
 	@echo "make release-draft                           upload the verified DMG to a GitHub release draft"
 	@echo "make release                                 publish the verified DMG and its v<version> tag on GitHub"
