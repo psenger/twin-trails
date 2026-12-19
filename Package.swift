@@ -12,12 +12,24 @@ let package = Package(
             targets: ["TwinTrailsEngine"]
         ),
         .library(
+            name: "TwinTrailsAI",
+            targets: ["TwinTrailsAI"]
+        ),
+        .library(
             name: "TwinTrailsUI",
             targets: ["TwinTrailsUI"]
         ),
         .executable(
             name: "TwinTrailsApp",
             targets: ["TwinTrailsApp"]
+        ),
+        .executable(
+            name: "TwinTrailsHeadless",
+            targets: ["TwinTrailsHeadless"]
+        ),
+        .executable(
+            name: "TwinTrailsTrainer",
+            targets: ["TwinTrailsTrainer"]
         )
     ],
     targets: [
@@ -26,8 +38,16 @@ let package = Package(
             path: "Sources/TwinTrailsEngine"
         ),
         .target(
-            name: "TwinTrailsUI",
+            name: "TwinTrailsAI",
             dependencies: ["TwinTrailsEngine"],
+            path: "Sources/TwinTrailsAI",
+            resources: [
+                .copy("Resources/Weights")
+            ]
+        ),
+        .target(
+            name: "TwinTrailsUI",
+            dependencies: ["TwinTrailsEngine", "TwinTrailsAI"],
             path: "Sources/TwinTrailsUI",
             resources: [
                 .copy("Resources/SVG"),
@@ -39,10 +59,25 @@ let package = Package(
             dependencies: ["TwinTrailsEngine", "TwinTrailsUI"],
             path: "Sources/TwinTrailsApp"
         ),
+        .executableTarget(
+            name: "TwinTrailsHeadless",
+            dependencies: ["TwinTrailsEngine", "TwinTrailsAI"],
+            path: "Sources/TwinTrailsHeadless"
+        ),
+        .executableTarget(
+            name: "TwinTrailsTrainer",
+            dependencies: ["TwinTrailsEngine", "TwinTrailsAI"],
+            path: "Sources/TwinTrailsTrainer"
+        ),
         .testTarget(
             name: "TwinTrailsEngineTests",
             dependencies: ["TwinTrailsEngine"],
             path: "Tests/TwinTrailsEngineTests"
+        ),
+        .testTarget(
+            name: "TwinTrailsAITests",
+            dependencies: ["TwinTrailsEngine", "TwinTrailsAI"],
+            path: "Tests/TwinTrailsAITests"
         ),
         .testTarget(
             name: "TwinTrailsAppTests",

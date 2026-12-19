@@ -1,9 +1,32 @@
 import Foundation
 
-/// Phase 2 AI seam: controllers inspect pure GameState + legal actions and return a chosen GameAction.
-public enum PlayerControllerKind: String, Codable, Equatable, Sendable {
+/// AI seam: controllers inspect GameState + legal actions and return a chosen GameAction.
+public enum PlayerControllerKind: String, Codable, CaseIterable, Equatable, Hashable, Sendable {
     case human
-    case heuristicAI
+    case ai
+
+    public var displayName: String {
+        switch self {
+        case .human: return "Human"
+        case .ai: return "AI"
+        }
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        let raw = try container.decode(String.self)
+        switch raw {
+        case "human":
+            self = .human
+        case "ai", "heuristicAI":
+            self = .ai
+        default:
+            throw DecodingError.dataCorruptedError(
+                in: container,
+                debugDescription: "Unknown PlayerControllerKind value: \(raw)"
+            )
+        }
+    }
 }
 
 public protocol PlayerController: Sendable {
