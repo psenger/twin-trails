@@ -1,0 +1,105 @@
+name: Bug report
+description: Something in the game, the AI, the app, or the build behaves wrongly
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time. Two things help most: exact steps to reproduce, and
+        either the Move History log or a saved `.twintrails.json` match file from right
+        around the moment it went wrong.
+
+        If the bug is about a game rule, check the in-app **Rules & Help (`⌘/`)** or the
+        rules summary in `README.md` first. A few edge cases (such as skipping occupied
+        coastal spaces or completing the current 3-die turn after an endgame trigger)
+        turn out to be the rules working as designed.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What did the game or app do?
+      placeholder: >-
+        After Purple moved the Artist to a Bamboo region, the Gift button stayed disabled
+        even though my first face-up Painting tile was Bamboo.
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+      placeholder: >-
+        The action tray should have offered Gift for the first face-up Bamboo Painting tile.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Start from a new match if you can. Name players by colour (Purple and Green).
+      placeholder: |
+        1. Start a match with Purple as Human and Green as AI (Tabibito), Random Wave tiles.
+        2. On Turn 2, draft the Artist die (2) for Purple.
+        3. Move the Artist to North Grove (Bamboo).
+        4. Inspect the available actions in the action tray.
+    validations:
+      required: true
+
+  - type: textarea
+    id: setup
+    attributes:
+      label: Match setup
+      description: >-
+        Who is Human or AI (and which AI level: Grasshopper, Deshi, Tabibito, Takumi,
+        or Sensei), starting compass player, Wave tile mode (Random, Choose Sides, or
+        Disabled), and the current phase (roll, die pick, move, space action, Hot Spring,
+        Undo, or endgame).
+      placeholder: >-
+        Purple Human vs Green AI (Tabibito). Purple had the compass. Random Wave tiles.
+        Happened on Turn 2, Pick 1 during Artist space action.
+
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where it happened
+      multiple: true
+      options:
+        - macOS app (Twin Trails.app)
+        - AI opponent (TwinTrailsAI)
+        - Headless CLI (TwinTrailsHeadless)
+        - Self-play trainer (TwinTrailsTrainer)
+        - swift test or Make build target
+    validations:
+      required: true
+
+  - type: input
+    id: versions
+    attributes:
+      label: macOS and Xcode / Swift versions
+      placeholder: macOS 15.3 (Apple silicon), Xcode 16.2 / Swift 6.0
+
+  - type: input
+    id: build
+    attributes:
+      label: Version or commit
+      description: App version from About Twin Trails, or the git branch and commit hash.
+      placeholder: v0.2.0 or main at 1085bc3
+
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Move log, saved match, screenshot, or recording
+      description: >-
+        Paste lines from the Move History log (or a failing TwinTrailsHeadless JSONL log)
+        inside a code block, and attach a screenshot, screen recording, or `.twintrails.json`
+        saved match if you have one.
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you send it
+      options:
+        - label: I searched the open issues and did not find this one.
+        - label: If this is about a rule, I checked it against the in-app Rules & Help or README.
