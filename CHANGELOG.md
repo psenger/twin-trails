@@ -4,6 +4,15 @@ All notable changes to Twin Trails are documented in this file.
 
 ## [Unreleased]
 
+## [0.2.0]
+
+- Solo play against a pure-Swift 6 Hierarchical Reinforcement Learning (HRL) AI opponent with five Japanese-themed difficulty levels (**Grasshopper**, **Deshi**, **Tabibito**, **Takumi**, and **Sensei**) and zero Python or third-party runtime dependencies.
+- Per-player **Human | AI** controls and 5-level difficulty menu on the Setup screen, automated paced AI turns, suppressed Pass-the-Mac handoffs for single-human and AI matches, AI status banner with board lockout, and Human-turn Undo rewind.
+- Backward-compatible save format supporting legacy `0.1.0` match files alongside new Human/AI configurations.
+- Ambient island soundtrack, polished treasure art and player avatar picker, no-scroll responsive layouts, fixed action tray, and sorted Wares.
+- Off-bundle headless CLI runner (`TwinTrailsHeadless` with `simulate`, `serve`, and `verify`), pure-Swift self-play trainer (`TwinTrailsTrainer`, 6,000-episode bundled weights), and 4,150-match verified benchmark suite (`make benchmark-ai`, documented in `docs/ai-benchmarks.md`).
+- Updated macOS app bundle metadata to the **Board Games** category (`public.app-category.board-games`) with Spotlight search keywords and localized display names.
+
 ## [0.1.0]
 
 - Initial macOS release of **Twin Trails: A Journey for Two** (local pass-and-play mode).
