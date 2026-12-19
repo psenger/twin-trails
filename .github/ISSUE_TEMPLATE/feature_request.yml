@@ -1,0 +1,77 @@
+name: Feature request
+description: Suggest a UI improvement, AI adjustment, rule option, or tooling enhancement
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Good ideas are welcome, from a small quality-of-life tweak to a new gameplay
+        option or AI improvement.
+
+        Before writing, glance at `README.md` and `docs/ai-benchmarks.md` to see what is
+        already shipped (including the 5-level pure-Swift AI ladder and headless CLI).
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What is awkward, missing, or slow today? Describe the moment at the table, not just the solution.
+      placeholder: >-
+        When choosing which drawn Wares to keep at a Mountain Town, it is hard to see
+        which Coastal Towns currently offer the highest coin value for each Ware type.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: The change you would like
+      description: What should Twin Trails do instead? Sketches, mock-ups, or examples from other board game apps are welcome.
+      placeholder: >-
+        Show the highest Boutique coin price beside each drawn Ware card in the keep picker.
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Part of the project
+      options:
+        - Rules of play (TwinTrailsEngine)
+        - Board and UI (TwinTrailsUI)
+        - AI opponents and difficulty levels (TwinTrailsAI)
+        - Saved games, Undo/Redo, and persistence
+        - Audio and SVG artwork
+        - Headless CLI and training (TwinTrailsHeadless / TwinTrailsTrainer)
+        - Build, tests, and macOS packaging
+        - Documentation
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: rules-change
+    attributes:
+      label: Does this change how the game plays?
+      description: >-
+        A rule change touches the engine, specs under `openspec/specs/`, and the in-app
+        Rules & Help together, so it helps to know up front.
+      options:
+        - "No, the core rules stay the same"
+        - "Yes, it changes a rule or adds a game variant"
+        - Not sure
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives or workarounds
+      description: Anything you tried, or other ways this could be solved.
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before you send it
+      options:
+        - label: I searched the open issues and did not find this one.
