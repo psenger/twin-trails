@@ -20,6 +20,8 @@ public struct DiceDraftAndActionView: View {
             ZStack(alignment: .topLeading) {
                 if let handoff = viewModel.handoffPrompt {
                     handoffBanner(handoff)
+                } else if viewModel.isCurrentActorAI, let actor = state.currentActor {
+                    aiActingBanner(actor: actor)
                 } else {
                     contextualActionPanel
                 }
@@ -111,6 +113,60 @@ public struct DiceDraftAndActionView: View {
             .lineLimit(1)
             .minimumScaleFactor(0.82)
             .frame(height: 20, alignment: .leading)
+    }
+
+    // MARK: - AI Acting Status Banner
+
+    private func aiActingBanner(actor: PlayerColor) -> some View {
+        let primary = TwinTrailsTheme.primaryColor(for: actor)
+        let name = state.configuration.name(for: actor)
+        let difficulty = state.configuration.aiDifficulty(for: actor)
+        let phaseDetail: String = {
+            switch state.phase {
+            case .awaitingRoll:
+                return "Turn \(state.turnNumber) — Rolling all 3 character dice…"
+            case .awaitingDieSelection(_, let pickIndex):
+                let pickName = pickIndex == 0 ? "1st Pick" : (pickIndex == 1 ? "2nd Pick" : "3rd Pick")
+                return "\(pickName) — Choosing an available character die…"
+            case .awaitingDestination(_, let die, let isHotSpring):
+                return isHotSpring
+                    ? "Hot Spring repeat — Moving \(die.character.displayName)…"
+                    : "Moving \(die.character.displayName) across the island…"
+            case .awaitingSpaceAction(_, .robustMerchantOverflowDiscard, _, _):
+                return "Choosing an overflow Ware to return to the bag…"
+            case .awaitingSpaceAction(_, _, let die, _):
+                return "Resolving \(die.character.displayName) space action…"
+            case .awaitingHotSpringDecision(_, let lastDie):
+                return "Deciding whether to spend Hot Spring on \(lastDie.character.displayName)…"
+            case .gameOver:
+                return "Journey complete."
+            }
+        }()
+
+        return playerActionBanner(for: actor) {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) {
+                    bannerHeader("\(name) (\(difficulty.displayName)) is thinking…", color: primary)
+                    ProgressView()
+                        .controlSize(.small)
+                }
+                HStack(spacing: 8) {
+                    Text(phaseDetail)
+                        .font(.subheadline)
+                        .foregroundStyle(TwinTrailsTheme.sumiInk)
+                        .lineLimit(1)
+                    Spacer(minLength: 4)
+                    Text("AI · \(difficulty.skillLabel)")
+                        .font(.caption2.bold())
+                        .foregroundStyle(primary)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(primary.opacity(0.14), in: Capsule())
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(name), \(difficulty.displayName) AI, is acting. \(phaseDetail)")
     }
 
     // MARK: - Contextual Action Drawer
@@ -408,6 +464,7 @@ public struct DiceDraftAndActionView: View {
     private var diceTray: some View {
         let canPickDie: Bool = {
             if case .awaitingDieSelection = state.phase,
+               !viewModel.isCurrentActorAI,
                viewModel.handoffPrompt == nil,
                viewModel.activeDiceRoll == nil {
                 return true

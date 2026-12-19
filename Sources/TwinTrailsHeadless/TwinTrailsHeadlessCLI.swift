@@ -65,6 +65,7 @@ struct TwinTrailsHeadlessCLI {
         var compassRaw = "purple"
         var purplePolicyRaw = "heuristic"
         var greenPolicyRaw = "random"
+        var weightsPath: String? = nil
         var logDir: String? = nil
         var outputJSON = false
 
@@ -117,6 +118,9 @@ struct TwinTrailsHeadlessCLI {
             case "--green":
                 guard let v = nextValue(arg) else { return 1 }
                 greenPolicyRaw = v.lowercased()
+            case "--weights":
+                guard let v = nextValue(arg) else { return 1 }
+                weightsPath = v
             case "--log-dir":
                 guard let v = nextValue(arg) else { return 1 }
                 logDir = v
@@ -140,13 +144,25 @@ struct TwinTrailsHeadlessCLI {
             fputs("Error: --compass must be purple, green, or alternate.\n", stderr)
             return 1
         }
-        guard let purpleStrategy = BaselineBot.Strategy(rawValue: purplePolicyRaw) else {
-            fputs("Error: --purple must be random or heuristic.\n", stderr)
+        guard let purplePolicy = parsePolicy(purplePolicyRaw) else {
+            fputs("Error: --purple must be random, heuristic, grasshopper, deshi, tabibito, takumi, or sensei.\n", stderr)
             return 1
         }
-        guard let greenStrategy = BaselineBot.Strategy(rawValue: greenPolicyRaw) else {
-            fputs("Error: --green must be random or heuristic.\n", stderr)
+        guard let greenPolicy = parsePolicy(greenPolicyRaw) else {
+            fputs("Error: --green must be random, heuristic, grasshopper, deshi, tabibito, takumi, or sensei.\n", stderr)
             return 1
+        }
+
+        let explicitWeights: HRLWeights?
+        if let weightsPath {
+            do {
+                explicitWeights = try HRLWeights.load(from: URL(fileURLWithPath: weightsPath))
+            } catch {
+                fputs("Error loading weights from \(weightsPath): \(error.localizedDescription)\n", stderr)
+                return 1
+            }
+        } else {
+            explicitWeights = nil
         }
 
         let startTime = Date()
@@ -174,8 +190,8 @@ struct TwinTrailsHeadlessCLI {
                 }
 
                 let config = MatchConfiguration(
-                    purpleName: "Purple (\(purpleStrategy.rawValue))",
-                    greenName: "Green (\(greenStrategy.rawValue))",
+                    purpleName: "Purple (\(purplePolicy.label))",
+                    greenName: "Green (\(greenPolicy.label))",
                     purpleController: .ai,
                     greenController: .ai,
                     compassPlayer: compass,
@@ -189,13 +205,13 @@ struct TwinTrailsHeadlessCLI {
                     writer = try MatchLogWriter(fileURL: URL(fileURLWithPath: logDir).appendingPathComponent(fileName))
                 }
 
-                let purpleBot = BaselineBot(strategy: purpleStrategy, seed: matchSeed &* 6364136223846793005 &+ 17)
-                let greenBot = BaselineBot(strategy: greenStrategy, seed: matchSeed &* 6364136223846793005 &+ 31)
+                let purpleBot = try makeController(policy: purplePolicy, weights: explicitWeights, seed: matchSeed &* 6364136223846793005 &+ 17)
+                let greenBot = try makeController(policy: greenPolicy, weights: explicitWeights, seed: matchSeed &* 6364136223846793005 &+ 31)
 
                 var (env, _) = try HeadlessEnvironment.start(
                     configuration: config,
-                    purplePolicy: purpleStrategy.rawValue,
-                    greenPolicy: greenStrategy.rawValue,
+                    purplePolicy: purplePolicy.label,
+                    greenPolicy: greenPolicy.label,
                     logWriter: writer
                 )
 
@@ -204,7 +220,7 @@ struct TwinTrailsHeadlessCLI {
                     guard let actor = env.state.currentActor else { break }
                     let legal = env.legalActions
                     let bot = actor == .purple ? purpleBot : greenBot
-                    let chosen = bot.chooseActionSync(in: env.state, legalActions: legal)
+                    let chosen = await bot.chooseAction(in: env.state, legalActions: legal)
                     _ = try env.step(action: chosen)
                     guardCounter += 1
                     if guardCounter > 10_000 {
@@ -240,8 +256,8 @@ struct TwinTrailsHeadlessCLI {
             matches: seeds.count,
             baseSeed: seeds.first ?? baseSeed,
             waveTileMode: waveModeRaw == "manual" ? "manual(\(waveSidesRaw))" : waveModeRaw,
-            purplePolicy: purpleStrategy.rawValue,
-            greenPolicy: greenStrategy.rawValue,
+            purplePolicy: purplePolicy.label,
+            greenPolicy: greenPolicy.label,
             purpleWins: purpleWins,
             greenWins: greenWins,
             ties: ties,
@@ -358,6 +374,40 @@ struct TwinTrailsHeadlessCLI {
 
     // MARK: - Helpers
 
+    private enum SimPolicy {
+        case baseline(BaselineBot.Strategy)
+        case hrl(AIDifficulty)
+
+        var label: String {
+            switch self {
+            case .baseline(let s): return s.rawValue
+            case .hrl(let d): return d.rawValue
+            }
+        }
+    }
+
+    private static func parsePolicy(_ raw: String) -> SimPolicy? {
+        if let s = BaselineBot.Strategy(rawValue: raw) {
+            return .baseline(s)
+        }
+        if let d = AIDifficulty(rawValue: raw) {
+            return .hrl(d)
+        }
+        return nil
+    }
+
+    private static func makeController(policy: SimPolicy, weights: HRLWeights?, seed: UInt64) throws -> any PlayerController {
+        switch policy {
+        case .baseline(let s):
+            return BaselineBot(strategy: s, seed: seed)
+        case .hrl(let diff):
+            if let weights {
+                return try HRLPlayerController(difficulty: diff, weights: weights, seed: seed)
+            }
+            return HRLPlayerController.bundled(difficulty: diff, seed: seed)
+        }
+    }
+
     private static func parseWaveMode(mode: String, sides: String) -> WaveTileMode? {
         switch mode {
         case "random":
@@ -397,8 +447,9 @@ struct TwinTrailsHeadlessCLI {
             --wave-mode <random|manual|disabled>  Wave tile mode (default: random)
             --wave-sides <A|B>,<A|B>,<A|B>   Pilgrim,Merchant,Artist sides for manual mode (default: A,A,A)
             --compass <purple|green|alternate>    Starting compass player (default: purple)
-            --purple <random|heuristic>      Purple player policy (default: heuristic)
-            --green <random|heuristic>       Green player policy (default: random)
+            --purple <random|heuristic|grasshopper|deshi|tabibito|takumi|sensei>  Purple player policy (default: heuristic)
+            --green <random|heuristic|grasshopper|deshi|tabibito|takumi|sensei>   Green player policy (default: random)
+            --weights <path>                 Explicit HRL weights JSON path (default: bundled)
             --log-dir <path>                 Write one JSONL match log per match into directory
             --json                           Print summary statistics as JSON
 
