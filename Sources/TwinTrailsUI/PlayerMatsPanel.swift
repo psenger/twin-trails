@@ -37,9 +37,14 @@ public struct PlayerMatsPanel: View {
                                 .help("Compass First Player")
                         }
                     }
-                    Text(isActing ? "Acting Now" : (state.activePlayer == color ? "Active Roller" : "Waiting"))
+                    let statusText = isActing ? "Acting Now" : (state.activePlayer == color ? "Active Roller" : "Waiting")
+                    let subtitleText: String = state.configuration.controller(for: color) == .ai
+                        ? "\(state.configuration.aiDifficulty(for: color).displayName) AI · \(statusText)"
+                        : statusText
+                    Text(subtitleText)
                         .font(.caption2.bold())
                         .foregroundStyle(isActing ? TwinTrailsTheme.vermilion : TwinTrailsTheme.mutedInk)
+                        .lineLimit(1)
                 }
                 Spacer(minLength: 4)
 

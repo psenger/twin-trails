@@ -222,6 +222,7 @@ public struct IslandBoardView: View {
 
         // Determine active preview curve (Pilgrim always visible when selected; Merchant/Artist on hover)
         let activeTrail: (pts: [CGPoint], ctrls: [CGPoint], color: Color, baseSteps: Int?)? = {
+            if viewModel.isCurrentActorAI { return nil }
             if case .awaitingDestination(let actor, let die, _) = state.phase,
                viewModel.handoffPrompt == nil,
                die.character == .pilgrim {
@@ -319,7 +320,9 @@ public struct IslandBoardView: View {
     @ViewBuilder
     private func legalDestinationOverlay(in size: CGSize) -> some View {
         let scale = size.width / 1200.0
-        if case .awaitingDestination(let actor, let die, _) = state.phase, viewModel.handoffPrompt == nil {
+        if case .awaitingDestination(let actor, let die, _) = state.phase,
+           !viewModel.isCurrentActorAI,
+           viewModel.handoffPrompt == nil {
             let highlight = TwinTrailsTheme.primaryColor(for: actor)
 
             switch die.character {
@@ -451,7 +454,8 @@ public struct IslandBoardView: View {
     }
 
     private var selectedMovingMeeple: (color: PlayerColor, character: CharacterType)? {
-        guard viewModel.handoffPrompt == nil,
+        guard !viewModel.isCurrentActorAI,
+              viewModel.handoffPrompt == nil,
               viewModel.activeMeepleAnimation == nil,
               case .awaitingDestination(let actor, let die, _) = state.phase else {
             return nil

@@ -2,6 +2,7 @@ import Foundation
 import Observation
 import SwiftUI
 import TwinTrailsEngine
+import TwinTrailsAI
 
 public struct HandoffPrompt: Equatable, Sendable {
     public let nextPlayer: PlayerColor
@@ -74,11 +75,35 @@ public final class GameSessionViewModel {
     public var activeMeepleAnimation: MeepleHopAnimation?
     public var lastErrorMessage: String?
     public var setAsideSaveURL: URL?
+    public var isAIThinking: Bool = false
+
+    /// Configurable pacing delay before each AI action (kept readable for humans; configurable for fast tests).
+    public var aiActionDelay: Duration
+    /// Whether AI waits for dice/meeple animations to settle before taking the next step.
+    public var waitForAnimationsBeforeAIAction: Bool
+
+    private var aiTask: Task<Void, Never>?
+    private var aiControllers: [PlayerColor: HRLPlayerController] = [:]
 
     public var isRollingAnimation: Bool {
         activeDiceRoll != nil
     }
     public var hasSavedMatch: Bool = false
+
+    /// Returns true when the current acting player is AI-controlled.
+    public var isCurrentActorAI: Bool {
+        guard let state, let actor = state.currentActor else { return false }
+        return state.configuration.controller(for: actor) == .ai
+    }
+
+    /// Returns the active AI's difficulty level when the current actor is AI-controlled.
+    public var activeAIDifficulty: AIDifficulty? {
+        guard let state, let actor = state.currentActor,
+              state.configuration.controller(for: actor) == .ai else {
+            return nil
+        }
+        return state.configuration.aiDifficulty(for: actor)
+    }
 
     // Hover path preview on board
     public var hoveredCoastalPath: [Int] = []
@@ -98,7 +123,9 @@ public final class GameSessionViewModel {
     public init(
         saveStore: SaveStore = SaveStore(),
         saveSlots: (any SaveSlots)? = nil,
-        soundEngine: SoundPlaying? = nil
+        soundEngine: SoundPlaying? = nil,
+        aiActionDelay: Duration = .milliseconds(450),
+        waitForAnimationsBeforeAIAction: Bool = true
     ) {
         self.saveStore = saveStore
         self.saveSlots = saveSlots ?? FileSaveSlots(directory: saveStore.savesDirectory)
@@ -106,6 +133,8 @@ public final class GameSessionViewModel {
         self.soundEngine = engine
         self.isMuted = engine.isMuted
         self.hasSavedMatch = saveStore.hasAutosave
+        self.aiActionDelay = aiActionDelay
+        self.waitForAnimationsBeforeAIAction = waitForAnimationsBeforeAIAction
     }
 
     public var state: GameState? {
@@ -121,6 +150,7 @@ public final class GameSessionViewModel {
     }
 
     public func startNewMatch(configuration: MatchConfiguration? = nil) {
+        cancelAITask()
         if let configuration {
             self.configuration = configuration
         }
@@ -131,13 +161,18 @@ public final class GameSessionViewModel {
         self.activeMeepleAnimation = nil
         self.lastErrorMessage = nil
         clearHoverPaths()
+        rebuildAIControllers(for: self.configuration)
         persistAutosave()
+        scheduleAITurnIfNeeded()
     }
 
     public func returnToSetup() {
+        cancelAITask()
         persistAutosave()
         self.history = nil
         self.handoffPrompt = nil
+        self.activeDiceRoll = nil
+        self.activeMeepleAnimation = nil
         clearHoverPaths()
     }
 
@@ -166,6 +201,7 @@ public final class GameSessionViewModel {
     }
 
     public func loadGame(id: UUID) throws {
+        cancelAITask()
         let saved = try saveSlots.load(id: id)
         self.history = saved.history
         self.configuration = saved.history.current.configuration
@@ -174,7 +210,9 @@ public final class GameSessionViewModel {
         self.activeMeepleAnimation = nil
         self.lastErrorMessage = nil
         clearHoverPaths()
+        rebuildAIControllers(for: self.configuration)
         persistAutosave()
+        scheduleAITurnIfNeeded()
     }
 
     public func openSaveSheet() {
@@ -197,6 +235,7 @@ public final class GameSessionViewModel {
         }
         guard saveStore.hasAutosave else { return false }
         do {
+            cancelAITask()
             try saveStore.markResuming()
             let loaded = try saveStore.loadAutosave()
             self.history = loaded
@@ -206,7 +245,9 @@ public final class GameSessionViewModel {
             self.activeMeepleAnimation = nil
             self.lastErrorMessage = nil
             clearHoverPaths()
+            rebuildAIControllers(for: self.configuration)
             saveStore.resumeSucceeded()
+            scheduleAITurnIfNeeded()
             return true
         } catch {
             saveStore.resumeSucceeded()
@@ -241,18 +282,23 @@ public final class GameSessionViewModel {
                 triggerDiceRollAnimation()
             }
 
-            // Detect actor transition for Pass-the-Mac handoff cue
-            if let nextActor = after.currentActor, let prev = previousActor, nextActor != prev {
+            // Show Pass-the-Mac handoff cue ONLY when both players are Human and the acting player changes.
+            if after.configuration.isBothHuman,
+               let nextActor = after.currentActor,
+               let prev = previousActor,
+               nextActor != prev {
                 self.handoffPrompt = makeHandoffPrompt(for: after, nextActor: nextActor)
             } else {
                 self.handoffPrompt = nil
             }
 
             if case .gameOver = after.phase {
+                cancelAITask()
                 saveStore.clearAutosave()
                 hasSavedMatch = false
             } else {
                 persistAutosave()
+                scheduleAITurnIfNeeded()
             }
         } catch {
             self.lastErrorMessage = error.localizedDescription
@@ -264,8 +310,22 @@ public final class GameSessionViewModel {
     }
 
     public func undo() {
+        cancelAITask()
         guard var currentHistory = history, currentHistory.canUndo else { return }
         _ = currentHistory.undo()
+
+        // In a Human vs AI match, rewind past any intermediate AI steps back to the Human's previous decision.
+        let config = currentHistory.current.configuration
+        let hasHuman = config.purpleController == .human || config.greenController == .human
+        let hasAI = config.purpleController == .ai || config.greenController == .ai
+        if hasHuman && hasAI {
+            while currentHistory.canUndo,
+                  let actor = currentHistory.current.currentActor,
+                  config.controller(for: actor) == .ai {
+                _ = currentHistory.undo()
+            }
+        }
+
         self.history = currentHistory
         self.handoffPrompt = nil
         self.activeDiceRoll = nil
@@ -273,9 +333,16 @@ public final class GameSessionViewModel {
         self.lastErrorMessage = nil
         clearHoverPaths()
         persistAutosave()
+
+        // Only re-schedule AI if undo landed on an AI state (e.g., Turn 1 before human's first turn or AI vs AI).
+        if let actor = currentHistory.current.currentActor,
+           currentHistory.current.configuration.controller(for: actor) == .ai {
+            scheduleAITurnIfNeeded()
+        }
     }
 
     public func redo() {
+        cancelAITask()
         guard var currentHistory = history, currentHistory.canRedo else { return }
         _ = currentHistory.redo()
         self.history = currentHistory
@@ -285,6 +352,107 @@ public final class GameSessionViewModel {
         self.lastErrorMessage = nil
         clearHoverPaths()
         persistAutosave()
+        scheduleAITurnIfNeeded()
+    }
+
+    public func cancelAITask() {
+        aiTask?.cancel()
+        aiTask = nil
+        isAIThinking = false
+    }
+
+    private func rebuildAIControllers(for config: MatchConfiguration) {
+        aiControllers.removeAll()
+        let baseSeed = config.seed ?? UInt64.random(in: 1...UInt64.max)
+        if config.purpleController == .ai {
+            aiControllers[.purple] = HRLPlayerController.bundled(
+                difficulty: config.purpleAIDifficulty,
+                seed: baseSeed &* 6364136223846793005 &+ 17
+            )
+        }
+        if config.greenController == .ai {
+            aiControllers[.green] = HRLPlayerController.bundled(
+                difficulty: config.greenAIDifficulty,
+                seed: baseSeed &* 6364136223846793005 &+ 31
+            )
+        }
+    }
+
+    private func scheduleAITurnIfNeeded() {
+        cancelAITask()
+        guard let currentState = state,
+              let actor = currentState.currentActor,
+              currentState.configuration.controller(for: actor) == .ai else {
+            return
+        }
+        if case .gameOver = currentState.phase {
+            return
+        }
+
+        let controller: HRLPlayerController
+        if let existing = aiControllers[actor] {
+            controller = existing
+        } else {
+            let fresh = HRLPlayerController.bundled(difficulty: currentState.configuration.aiDifficulty(for: actor))
+            aiControllers[actor] = fresh
+            controller = fresh
+        }
+
+        isAIThinking = true
+        let delay = aiActionDelay
+        let shouldWaitForAnimations = waitForAnimationsBeforeAIAction
+
+        aiTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+
+            // Let active dice roll or meeple hop animations play out before the AI takes the next action.
+            if shouldWaitForAnimations {
+                while !Task.isCancelled && (self.activeDiceRoll != nil || self.activeMeepleAnimation != nil) {
+                    try? await Task.sleep(for: .milliseconds(40))
+                }
+            }
+
+            if delay > .zero {
+                try? await Task.sleep(for: delay)
+            }
+
+            guard !Task.isCancelled else {
+                self.isAIThinking = false
+                return
+            }
+
+            guard let latestState = self.state,
+                  let latestActor = latestState.currentActor,
+                  latestActor == actor,
+                  latestState.configuration.controller(for: latestActor) == .ai else {
+                self.isAIThinking = false
+                return
+            }
+
+            let legal = LegalActionGenerator.legalActions(in: latestState)
+            guard !legal.isEmpty else {
+                self.isAIThinking = false
+                return
+            }
+
+            let chosen = await Task.detached(priority: .userInitiated) {
+                controller.chooseActionSync(in: latestState, legalActions: legal)
+            }.value
+
+            guard !Task.isCancelled else {
+                self.isAIThinking = false
+                return
+            }
+
+            // Verify state did not change (e.g., via Undo or Return to Setup) while computing.
+            guard self.state == latestState else {
+                self.isAIThinking = false
+                return
+            }
+
+            self.isAIThinking = false
+            self.perform(chosen)
+        }
     }
 
     public func toggleMute() {

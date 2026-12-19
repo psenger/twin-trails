@@ -155,4 +155,123 @@ struct SessionAndPersistenceUITests {
             #expect(FileManager.default.fileExists(atPath: ambienceURL.path))
         }
     }
+
+    @Test @MainActor func setupViewDefaultsToHumanVsHumanAndCreatesAIConfigurations() {
+        let defaultConfig = SetupView.makeConfiguration()
+        #expect(defaultConfig.purpleController == .human)
+        #expect(defaultConfig.greenController == .human)
+        #expect(defaultConfig.isBothHuman)
+
+        // Verify all 5 ordered Romanized Japanese difficulty menu titles
+        let menuTitles = AIDifficulty.allCases.map(\.menuTitle)
+        #expect(menuTitles == [
+            "Grasshopper — Trivial",
+            "Deshi — Novice",
+            "Tabibito — Traveler",
+            "Takumi — Artisan",
+            "Sensei — Master"
+        ])
+
+        let soloConfig = SetupView.makeConfiguration(
+            purpleName: "  Aiko  ",
+            greenName: "Sensei Bot",
+            purpleController: .human,
+            greenController: .ai,
+            greenAIDifficulty: .sensei,
+            compassPlayer: .purple,
+            waveTileMode: .manual(pilgrim: .sideB, merchant: .sideA, artist: .sideB)
+        )
+        #expect(soloConfig.purpleName == "Aiko")
+        #expect(soloConfig.purpleController == .human)
+        #expect(soloConfig.greenController == .ai)
+        #expect(soloConfig.greenAIDifficulty == .sensei)
+        #expect(!soloConfig.isBothHuman)
+    }
+
+    @Test @MainActor func humanVsAIAutoExecutesSuppressesHandoffAndRewindsCleanlyOnUndo() async throws {
+        let tempDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("TwinTrailsAITurnTest-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+
+        let store = SaveStore(directory: tempDir)
+        let vm = GameSessionViewModel(
+            saveStore: store,
+            soundEngine: NoOpSoundEngine(),
+            aiActionDelay: .milliseconds(5),
+            waitForAnimationsBeforeAIAction: false
+        )
+
+        let config = MatchConfiguration(
+            purpleName: "Aiko",
+            greenName: "Sensei",
+            purpleController: .human,
+            greenController: .ai,
+            greenAIDifficulty: .sensei,
+            compassPlayer: .purple,
+            waveTileMode: .random,
+            seed: 2026
+        )
+        vm.startNewMatch(configuration: config)
+        #expect(!vm.isCurrentActorAI)
+        #expect(vm.handoffPrompt == nil)
+
+        // Human plays Pick 1 (roll -> select Pilgrim -> move -> space action)
+        vm.perform(.rollDice)
+        vm.perform(.selectDie(.pilgrim))
+        if let move = vm.state.flatMap({ LegalActionGenerator.legalActions(in: $0).first }) {
+            vm.perform(move)
+        }
+        let stateBeforeHumanFinishesPick1 = vm.state
+        if case .awaitingSpaceAction = vm.state?.phase {
+            vm.perform(.skipSpaceAction)
+        }
+
+        // Control passed to Green (AI): no Pass-the-Mac handoff overlay should block the AI.
+        #expect(vm.handoffPrompt == nil)
+        #expect(vm.state?.currentActor == .green)
+        #expect(vm.isCurrentActorAI)
+        #expect(vm.activeAIDifficulty == .sensei)
+
+        // Wait for AI to automatically complete Pick 2 and return control to Purple (Human) for Pick 3.
+        for _ in 0..<200 {
+            if vm.state?.currentActor == .purple && vm.state?.currentPickIndex == 2 {
+                break
+            }
+            try await Task.sleep(for: .milliseconds(25))
+        }
+
+        #expect(vm.state?.currentActor == .purple)
+        #expect(vm.state?.currentPickIndex == 2)
+        #expect(!vm.isCurrentActorAI)
+        // Single-human match must NOT display a Pass-the-Mac handoff prompt when returning to the human.
+        #expect(vm.handoffPrompt == nil)
+
+        // Triggering Undo must cancel any AI task and rewind past all of Green AI's steps back to Purple's prior decision.
+        vm.undo()
+        #expect(!vm.isAIThinking)
+        #expect(vm.state?.currentActor == .purple)
+        #expect(vm.state == stateBeforeHumanFinishesPick1)
+
+        // Confirm AI does not unexpectedly mutate state while waiting for the Human to pick a different action.
+        try await Task.sleep(for: .milliseconds(60))
+        #expect(vm.state == stateBeforeHumanFinishesPick1)
+
+        // Start an AI-first match and verify Return to Setup cancels AI execution cleanly.
+        let aiFirstConfig = MatchConfiguration(
+            purpleController: .ai,
+            greenController: .ai,
+            purpleAIDifficulty: .grasshopper,
+            greenAIDifficulty: .deshi,
+            compassPlayer: .purple,
+            waveTileMode: .disabled,
+            seed: 909
+        )
+        vm.startNewMatch(configuration: aiFirstConfig)
+        #expect(vm.isCurrentActorAI)
+        vm.returnToSetup()
+        #expect(vm.history == nil)
+        #expect(!vm.isAIThinking)
+        try await Task.sleep(for: .milliseconds(60))
+        #expect(vm.history == nil)
+    }
 }

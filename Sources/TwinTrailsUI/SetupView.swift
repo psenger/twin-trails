@@ -8,6 +8,10 @@ public struct SetupView: View {
     @State private var greenName: String = "Green"
     @State private var purpleAvatar: PlayerAvatar = .ronin
     @State private var greenAvatar: PlayerAvatar = .samurai
+    @State private var purpleController: PlayerControllerKind = .human
+    @State private var greenController: PlayerControllerKind = .human
+    @State private var purpleAIDifficulty: AIDifficulty = .tabibito
+    @State private var greenAIDifficulty: AIDifficulty = .tabibito
     @State private var compassPlayer: PlayerColor = .purple
     @State private var avatarPickerTarget: AvatarPickerTarget?
     @State private var waveModeSelection: WaveModeTab = .random
@@ -29,6 +33,33 @@ public struct SetupView: View {
 
     public init(viewModel: GameSessionViewModel) {
         self.viewModel = viewModel
+    }
+
+    /// Builds a `MatchConfiguration` from Setup screen selections, preserving default `Human` vs `Human` pass-and-play.
+    public static func makeConfiguration(
+        purpleName: String = "Purple",
+        greenName: String = "Green",
+        purpleAvatar: PlayerAvatar = .ronin,
+        greenAvatar: PlayerAvatar = .samurai,
+        purpleController: PlayerControllerKind = .human,
+        greenController: PlayerControllerKind = .human,
+        purpleAIDifficulty: AIDifficulty = .tabibito,
+        greenAIDifficulty: AIDifficulty = .tabibito,
+        compassPlayer: PlayerColor = .purple,
+        waveTileMode: WaveTileMode = .random
+    ) -> MatchConfiguration {
+        MatchConfiguration(
+            purpleName: purpleName.trimmingCharacters(in: .whitespacesAndNewlines),
+            greenName: greenName.trimmingCharacters(in: .whitespacesAndNewlines),
+            purpleAvatar: purpleAvatar,
+            greenAvatar: greenAvatar,
+            purpleController: purpleController,
+            greenController: greenController,
+            purpleAIDifficulty: purpleAIDifficulty,
+            greenAIDifficulty: greenAIDifficulty,
+            compassPlayer: compassPlayer,
+            waveTileMode: waveTileMode
+        )
     }
 
     public var body: some View {
@@ -115,12 +146,16 @@ public struct SetupView: View {
                             color: .purple,
                             name: $purpleName,
                             avatar: $purpleAvatar,
+                            controller: $purpleController,
+                            difficulty: $purpleAIDifficulty,
                             subtitle: "3 Moon · 3 Waterfall · 2 Mountain · 2 Bamboo"
                         )
                         playerCard(
                             color: .green,
                             name: $greenName,
                             avatar: $greenAvatar,
+                            controller: $greenController,
+                            difficulty: $greenAIDifficulty,
                             subtitle: "2 Moon · 2 Waterfall · 3 Mountain · 3 Bamboo"
                         )
                     }
@@ -251,11 +286,15 @@ public struct SetupView: View {
                         case .disabled: mode = .disabled
                         case .manual: mode = .manual(pilgrim: pilgrimSide, merchant: merchantSide, artist: artistSide)
                         }
-                        let config = MatchConfiguration(
-                            purpleName: purpleName.trimmingCharacters(in: .whitespacesAndNewlines),
-                            greenName: greenName.trimmingCharacters(in: .whitespacesAndNewlines),
+                        let config = Self.makeConfiguration(
+                            purpleName: purpleName,
+                            greenName: greenName,
                             purpleAvatar: purpleAvatar,
                             greenAvatar: greenAvatar,
+                            purpleController: purpleController,
+                            greenController: greenController,
+                            purpleAIDifficulty: purpleAIDifficulty,
+                            greenAIDifficulty: greenAIDifficulty,
                             compassPlayer: compassPlayer,
                             waveTileMode: mode
                         )
@@ -279,7 +318,22 @@ public struct SetupView: View {
         .onAppear {
             purpleName = viewModel.configuration.purpleName
             greenName = viewModel.configuration.greenName
+            purpleController = viewModel.configuration.purpleController
+            greenController = viewModel.configuration.greenController
+            purpleAIDifficulty = viewModel.configuration.purpleAIDifficulty
+            greenAIDifficulty = viewModel.configuration.greenAIDifficulty
             compassPlayer = viewModel.configuration.compassPlayer
+            switch viewModel.configuration.waveTileMode {
+            case .random:
+                waveModeSelection = .random
+            case .disabled:
+                waveModeSelection = .disabled
+            case .manual(let p, let m, let a):
+                waveModeSelection = .manual
+                pilgrimSide = p
+                merchantSide = m
+                artistSide = a
+            }
             let randomPair = PlayerAvatar.randomDistinctPair()
             purpleAvatar = randomPair.purple
             greenAvatar = randomPair.green
@@ -299,6 +353,8 @@ public struct SetupView: View {
         color: PlayerColor,
         name: Binding<String>,
         avatar: Binding<PlayerAvatar>,
+        controller: Binding<PlayerControllerKind>,
+        difficulty: Binding<AIDifficulty>,
         subtitle: String
     ) -> some View {
         let isCompass = compassPlayer == color
@@ -355,6 +411,35 @@ public struct SetupView: View {
 
             TextField("\(color.displayName) Traveler Name", text: name)
                 .textFieldStyle(.roundedBorder)
+
+            HStack(spacing: 10) {
+                Picker("\(color.displayName) Controller", selection: controller) {
+                    Text("Human").tag(PlayerControllerKind.human)
+                    Text("AI").tag(PlayerControllerKind.ai)
+                }
+                .labelsHidden()
+                .pickerStyle(.segmented)
+                .frame(width: 132)
+                .accessibilityLabel("\(color.displayName) controller type")
+
+                if controller.wrappedValue == .ai {
+                    Picker("\(color.displayName) AI Difficulty", selection: difficulty) {
+                        ForEach(AIDifficulty.allCases) { level in
+                            Text(level.menuTitle).tag(level)
+                        }
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityLabel("\(color.displayName) AI difficulty")
+                } else {
+                    Text("Local player")
+                        .font(.caption)
+                        .foregroundStyle(TwinTrailsTheme.mutedInk)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            .frame(height: 26)
 
             Text("Paintings: \(subtitle)")
                 .font(.caption)

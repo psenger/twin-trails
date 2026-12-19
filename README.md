@@ -4,9 +4,9 @@
 
 # Twin Trails: A Journey for Two
 
-**Twin Trails** is a native **macOS** SwiftUI + Swift 6 pass-and-play board game. Two players share one Mac, drafting three custom wooden dice each turn to guide their **Pilgrim**, **Merchant**, and **Artist** across three overlapping movement layers on an original Japanese woodblock-inspired island.
+**Twin Trails** is a native **macOS** SwiftUI + Swift 6 board game supporting both 2-player local pass-and-play and solo play against a pure-Swift Hierarchical Reinforcement Learning (HRL) AI opponent. Two travelers share one Mac (or challenge 5 Japanese-themed AI levels), drafting three custom wooden dice each turn to guide their **Pilgrim**, **Merchant**, and **Artist** across three overlapping movement layers on an original Japanese woodblock-inspired island.
 
-> **Roadmap**: **Phase 1** (this release) delivers the complete 2-player pass-and-play macOS app, deterministic headless rules engine, original SVG artwork library, and illustrated in-app Help. **Phase 2** will plug a heuristic AI opponent directly into the `TwinTrailsEngine` `PlayerController` seam.
+> **Status**: Ships complete 2-player pass-and-play and solo Human-vs-AI (or AI-vs-AI demo) macOS gameplay, a deterministic headless CLI runner (`simulate`, `serve`, `verify`), an off-bundle pure-Swift HRL trainer, original SVG artwork, and illustrated in-app Help — with zero Python and zero third-party runtime dependencies.
 
 ---
 
@@ -53,16 +53,35 @@
 
 ---
 
-## Features (Phase 1)
+## Features
 
-- **Native macOS SwiftUI App** with zero third-party runtime dependencies.
+- **Native macOS SwiftUI App** with zero Python and zero third-party runtime dependencies.
+- **Solo Play vs 5-Level Pure-Swift HRL AI**: Configure either or both travelers as `Human` or `AI` on the Setup screen across five ordered levels (`Grasshopper — Trivial`, `Deshi — Novice`, `Tabibito — Traveler`, `Takumi — Artisan`, `Sensei — Master`).
 - **40 Original Japanese-Inspired SVG Game Assets** rendered crisply at Retina scale via a built-in CoreGraphics SVG engine.
-- **Pass-and-Play Handoff Prompts** with unmistakable Purple & Green framing whenever control switches between players.
-- **Wave Tile Setup Modes**: Randomize sides, pick Side A/B individually, or disable Wave tiles completely.
-- **Undo / Redo (`⌘Z` / `⇧⌘Z`)** and **Auto-Save + Save/Load Match (`⌘S` / `⌘O`)** using lossless JSON state snapshots.
+- **Smart Pass-and-Play Handoff Prompts**: Unmistakable Purple & Green framing in 2-Human matches, automatically suppressed during AI turns and single-human matches.
+- **Wave Tile Setup Modes**: Randomize sides, pick Side A/B individually, or disable Wave tiles completely — supported across the Mac app, headless runner, and HRL AI.
+- **Undo / Redo (`⌘Z` / `⇧⌘Z`)** and **Auto-Save + Save/Load Match (`⌘S` / `⌘O`)** using lossless, backward-compatible JSON state snapshots (Undo rewinds cleanly back to the Human player's prior decision in Human-vs-AI matches).
 - **Smooth Animations & Toggleable Sound Effects** (procedurally synthesized via `AVAudioEngine`, muteable in the toolbar).
 - **Live Victory Point Breakdown & Chronological Move History Log** toggleable mid-match.
 - **In-App Illustrated Rules & Help (`⌘/`)** accessible anytime without losing game progress.
+
+---
+
+## AI Difficulty Ladder & Benchmark Summary
+
+Twin Trails embeds a pure-Swift Manager–Worker HRL policy (`hrl-weights.json`, ~211 KB, trained for 6,000 self-play episodes across all Wave tile modes). Verified over **4,150 headless release-mode matches** (alternating starting player, `random` Wave mode unless noted):
+
+| Matchup (250 matches each) | Wins | Losses | Ties | Win Rate | Avg VP |
+|---|---:|---:|---:|---:|---:|
+| **Deshi** vs Grasshopper | 220 | 30 | 0 | 88.0% | 70.46 vs 49.48 |
+| **Tabibito** vs Deshi | 219 | 31 | 0 | 87.6% | 71.42 vs 53.44 |
+| **Takumi** vs Tabibito | 177 | 72 | 1 | 70.8% | 67.24 vs 60.09 |
+| **Sensei** vs Takumi | 148 | 102 | 0 | 59.2% | 64.50 vs 62.15 |
+| **Sensei** vs Grasshopper | 246 | 4 | 0 | 98.4% | 74.78 vs 35.53 |
+| **Sensei** vs Random Bot | 250 | 0 | 0 | 100.0% | 80.75 vs 23.30 |
+| **Sensei** vs Heuristic Bot | 116 | 134 | 0 | 46.4% | 56.66 vs 56.77 |
+
+Deterministic replay verification (`TwinTrailsHeadless verify`) confirmed **400/400** Wave-mode match logs (**91,866 raw steps**, **0 illegal actions**). See [docs/ai-benchmarks.md](docs/ai-benchmarks.md) for the complete 4,150-match breakdown across all 5 levels, baselines, and Wave tile modes, plus reproduction commands.
 
 ---
 
@@ -78,7 +97,7 @@
 
 ---
 
-## Architecture & Phase 2 AI Readiness
+## Architecture
 
 ```text
 twin-trails/
@@ -86,25 +105,30 @@ twin-trails/
 ├── Sources/
 │   ├── TwinTrailsEngine/               # Pure Swift 6 headless rules engine (zero UI imports)
 │   │   ├── BoardTopology.swift         # Planar 24-coastal / 4-mountain / 8-region graph
-│   │   ├── Types.swift                 # Domain types, SeededRNG, MatchConfiguration
+│   │   ├── Types.swift                 # Domain types, AIDifficulty, SeededRNG, MatchConfiguration
 │   │   ├── GameState.swift             # Codable immutable state & setup
 │   │   ├── MovementCalculator.swift    # Exact non-backtracking path & Paint/Gift calculators
 │   │   ├── GameReducer.swift           # Finite-state reducer & LegalActionGenerator
 │   │   └── MatchHistory.swift          # Undo/Redo snapshots, JSON persistence & PlayerController seam
+│   ├── TwinTrailsAI/                   # Fair observation encoder, HRL Manager-Worker inference, 5-level controller
+│   │   └── Resources/Weights/          # Bundled hrl-weights.json (~211 KB) embedded in Twin Trails.app
 │   ├── TwinTrailsUI/                   # SwiftUI macOS views, native SVG engine, SaveStore, SoundEngine
 │   │   ├── SVG/                        # Zero-dependency XML/CGPath SVG parser & Canvas renderer
 │   │   └── Resources/SVG/              # 40 bundled original SVG game assets
-│   └── TwinTrailsApp/                  # macOS @main executable & menu bar commands
+│   ├── TwinTrailsApp/                  # macOS @main executable & menu bar commands
+│   ├── TwinTrailsHeadless/             # Off-bundle CLI runner (simulate, serve NDJSON, verify JSONL logs)
+│   └── TwinTrailsTrainer/              # Off-bundle pure-Swift self-play HRL trainer
 ├── Tests/
 │   ├── TwinTrailsEngineTests/          # Rules, topology, Hot Spring, endgame fuzz & persistence tests
-│   └── TwinTrailsAppTests/             # SVG parser, bundle integrity & ViewModel/SaveStore tests
+│   ├── TwinTrailsAITests/              # Observation masking, NDJSON, log verifier & HRL tier tests
+│   └── TwinTrailsAppTests/             # SVG parser, bundle integrity & ViewModel/AI UI tests
 ├── Resources/AppIcon/                  # Japanese woodblock AppIcon.svg & multi-res AppIcon.icns
-├── docs/                               # README SVGs & macOS release signing/notarization guide
-├── Makefile                            # Build, test, run, DMG & notarized release targets
-└── scripts/                            # App bundling, icon generation & signed DMG release scripts
+├── docs/                               # README SVGs, AI benchmark report & macOS release guide
+├── Makefile                            # Build, test, headless-test, benchmark-ai, train-ai, DMG & release targets
+└── scripts/                            # App bundling, AI benchmark, icon & signed DMG release scripts
 ```
 
-Because `TwinTrailsEngine` is strictly decoupled from SwiftUI and exposes deterministic seeded RNG, `LegalActionGenerator.legalActions(in:)`, `GameReducer.apply(_:to:)`, and the `PlayerController` protocol, **Phase 2** can introduce a heuristic/search AI opponent with zero changes to core rules or UI state management.
+`TwinTrailsHeadless` and `TwinTrailsTrainer` are standalone Swift executables kept completely outside `Twin Trails.app`, while `TwinTrailsAI`'s compact weights resource bundle is embedded automatically inside `Twin Trails.app/Contents/Resources/`.
 
 ---
 
@@ -113,8 +137,17 @@ Because `TwinTrailsEngine` is strictly decoupled from SwiftUI and exposes determ
 **Requirements**: macOS 14+ and Xcode / Swift 6 toolchain.
 
 ```bash
-# Run the complete engine, SVG, and session test suite
+# Run the complete engine, AI, SVG, and session test suite
 make test
+
+# Run headless simulations across all Wave tile modes and verify JSONL match logs
+make headless-test
+
+# Run the multi-thousand-match 5-level AI win/loss benchmark matrix
+make benchmark-ai
+
+# Retrain the pure-Swift HRL weights in Release mode (default: 6,000 episodes)
+make train-ai
 
 # Build Release app, install to ~/Applications/TwinTrailsDev, and launch
 make run
@@ -122,8 +155,8 @@ make run
 # Package a local universal (Apple silicon + Intel) DMG at build/TwinTrails-<version>.dmg
 make dmg
 
-# List all build, icon, and notarized release targets
+# List all build, benchmark, icon, and notarized release targets
 make help
 ```
 
-You can also open `Package.swift` directly in Xcode and run the `TwinTrailsApp` scheme. For Developer ID signing, Apple notarization, and publishing a verified macOS DMG to GitHub Releases, see [docs/how-to-deploy-dmg.md](docs/how-to-deploy-dmg.md).
+You can also open `Package.swift` directly in Xcode and run the `TwinTrailsApp` scheme. For AI architecture and full 4,150-match benchmark results, see [docs/ai-benchmarks.md](docs/ai-benchmarks.md). For Developer ID signing, Apple notarization, and publishing a verified macOS DMG to GitHub Releases, see [docs/how-to-deploy-dmg.md](docs/how-to-deploy-dmg.md).

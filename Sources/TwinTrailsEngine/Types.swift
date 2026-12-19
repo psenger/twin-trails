@@ -346,11 +346,63 @@ public enum PlayerAvatar: String, Codable, CaseIterable, Equatable, Hashable, Se
     }
 }
 
+public enum AIDifficulty: String, Codable, CaseIterable, Equatable, Hashable, Comparable, Sendable, Identifiable {
+    case grasshopper
+    case deshi
+    case tabibito
+    case takumi
+    case sensei
+
+    public var id: String { rawValue }
+
+    public var level: Int {
+        switch self {
+        case .grasshopper: return 1
+        case .deshi: return 2
+        case .tabibito: return 3
+        case .takumi: return 4
+        case .sensei: return 5
+        }
+    }
+
+    public var displayName: String {
+        switch self {
+        case .grasshopper: return "Grasshopper"
+        case .deshi: return "Deshi"
+        case .tabibito: return "Tabibito"
+        case .takumi: return "Takumi"
+        case .sensei: return "Sensei"
+        }
+    }
+
+    public var skillLabel: String {
+        switch self {
+        case .grasshopper: return "Trivial"
+        case .deshi: return "Novice"
+        case .tabibito: return "Traveler"
+        case .takumi: return "Artisan"
+        case .sensei: return "Master"
+        }
+    }
+
+    public var menuTitle: String {
+        "\(displayName) — \(skillLabel)"
+    }
+
+    public static func < (lhs: AIDifficulty, rhs: AIDifficulty) -> Bool {
+        lhs.level < rhs.level
+    }
+}
+
 public struct MatchConfiguration: Codable, Equatable, Hashable, Sendable {
     public var purpleName: String
     public var greenName: String
     public var purpleAvatar: PlayerAvatar
     public var greenAvatar: PlayerAvatar
+    public var purpleController: PlayerControllerKind
+    public var greenController: PlayerControllerKind
+    public var purpleAIDifficulty: AIDifficulty
+    public var greenAIDifficulty: AIDifficulty
     public var compassPlayer: PlayerColor
     public var waveTileMode: WaveTileMode
     public var seed: UInt64?
@@ -360,6 +412,10 @@ public struct MatchConfiguration: Codable, Equatable, Hashable, Sendable {
         greenName: String = "Green",
         purpleAvatar: PlayerAvatar = .ronin,
         greenAvatar: PlayerAvatar = .samurai,
+        purpleController: PlayerControllerKind = .human,
+        greenController: PlayerControllerKind = .human,
+        purpleAIDifficulty: AIDifficulty = .tabibito,
+        greenAIDifficulty: AIDifficulty = .tabibito,
         compassPlayer: PlayerColor = .purple,
         waveTileMode: WaveTileMode = .random,
         seed: UInt64? = nil
@@ -368,6 +424,10 @@ public struct MatchConfiguration: Codable, Equatable, Hashable, Sendable {
         self.greenName = greenName
         self.purpleAvatar = purpleAvatar
         self.greenAvatar = greenAvatar
+        self.purpleController = purpleController
+        self.greenController = greenController
+        self.purpleAIDifficulty = purpleAIDifficulty
+        self.greenAIDifficulty = greenAIDifficulty
         self.compassPlayer = compassPlayer
         self.waveTileMode = waveTileMode
         self.seed = seed
@@ -378,6 +438,10 @@ public struct MatchConfiguration: Codable, Equatable, Hashable, Sendable {
         case greenName
         case purpleAvatar
         case greenAvatar
+        case purpleController
+        case greenController
+        case purpleAIDifficulty
+        case greenAIDifficulty
         case compassPlayer
         case waveTileMode
         case seed
@@ -389,6 +453,10 @@ public struct MatchConfiguration: Codable, Equatable, Hashable, Sendable {
         self.greenName = try container.decode(String.self, forKey: .greenName)
         self.purpleAvatar = try container.decodeIfPresent(PlayerAvatar.self, forKey: .purpleAvatar) ?? .ronin
         self.greenAvatar = try container.decodeIfPresent(PlayerAvatar.self, forKey: .greenAvatar) ?? .samurai
+        self.purpleController = try container.decodeIfPresent(PlayerControllerKind.self, forKey: .purpleController) ?? .human
+        self.greenController = try container.decodeIfPresent(PlayerControllerKind.self, forKey: .greenController) ?? .human
+        self.purpleAIDifficulty = try container.decodeIfPresent(AIDifficulty.self, forKey: .purpleAIDifficulty) ?? .tabibito
+        self.greenAIDifficulty = try container.decodeIfPresent(AIDifficulty.self, forKey: .greenAIDifficulty) ?? .tabibito
         self.compassPlayer = try container.decode(PlayerColor.self, forKey: .compassPlayer)
         self.waveTileMode = try container.decode(WaveTileMode.self, forKey: .waveTileMode)
         self.seed = try container.decodeIfPresent(UInt64.self, forKey: .seed)
@@ -406,6 +474,24 @@ public struct MatchConfiguration: Codable, Equatable, Hashable, Sendable {
         case .purple: return purpleAvatar
         case .green: return greenAvatar
         }
+    }
+
+    public func controller(for color: PlayerColor) -> PlayerControllerKind {
+        switch color {
+        case .purple: return purpleController
+        case .green: return greenController
+        }
+    }
+
+    public func aiDifficulty(for color: PlayerColor) -> AIDifficulty {
+        switch color {
+        case .purple: return purpleAIDifficulty
+        case .green: return greenAIDifficulty
+        }
+    }
+
+    public var isBothHuman: Bool {
+        purpleController == .human && greenController == .human
     }
 }
 

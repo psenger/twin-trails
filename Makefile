@@ -1,4 +1,4 @@
-.PHONY: test debug build run dmg release-prepare release-dmg release-draft release icon clean help
+.PHONY: test headless-test benchmark-ai train-ai debug build run dmg release-prepare release-dmg release-draft release icon clean help
 
 APP_NAME = Twin Trails
 BUNDLE_ID ?= dev.psenger.TwinTrails
@@ -10,6 +10,28 @@ export RELEASE_VERSION RELEASE_REF NOTARY_PROFILE NOTARY_KEYCHAIN SIGNING_IDENTI
 
 test:
 	swift test $(SWIFT_BUILD_FLAGS)
+
+# Build TwinTrailsHeadless in release mode, simulate matches across all Wave modes, and verify all JSONL logs.
+headless-test:
+	swift build -c release $(SWIFT_BUILD_FLAGS) --product TwinTrailsHeadless
+	rm -rf /tmp/twintrails-headless-test
+	.build/release/TwinTrailsHeadless simulate --matches 20 --seed 100 --wave-mode random --compass alternate --purple sensei --green grasshopper --log-dir /tmp/twintrails-headless-test/random
+	.build/release/TwinTrailsHeadless simulate --matches 20 --seed 200 --wave-mode manual --wave-sides A,B,B --compass alternate --purple sensei --green tabibito --log-dir /tmp/twintrails-headless-test/manual
+	.build/release/TwinTrailsHeadless simulate --matches 20 --seed 300 --wave-mode disabled --compass alternate --purple sensei --green random --log-dir /tmp/twintrails-headless-test/disabled
+	.build/release/TwinTrailsHeadless verify /tmp/twintrails-headless-test
+
+# Run multi-thousand-match AI difficulty ladder benchmark and verify Wave-mode logs.
+BENCHMARK_MATCHES ?= 200
+BENCHMARK_WAVE_MATCHES ?= 100
+benchmark-ai:
+	BENCHMARK_MATCHES=$(BENCHMARK_MATCHES) BENCHMARK_WAVE_MATCHES=$(BENCHMARK_WAVE_MATCHES) /bin/bash scripts/benchmark-ai.sh
+
+# Train the pure-Swift HRL Manager-Worker AI and write bundled weights JSON.
+TRAIN_EPISODES ?= 6000
+TRAIN_SEED ?= 2026
+train-ai:
+	swift build -c release $(SWIFT_BUILD_FLAGS) --product TwinTrailsTrainer
+	.build/release/TwinTrailsTrainer --episodes $(TRAIN_EPISODES) --seed $(TRAIN_SEED) --output Sources/TwinTrailsAI/Resources/Weights/hrl-weights.json --verify-logs /tmp/twintrails-train-verify --verify-count 15
 
 debug:
 	/bin/bash scripts/bundle-app.sh debug
@@ -56,7 +78,10 @@ clean:
 	rm -rf build .build
 
 help:
-	@echo "make test                                    run all engine and UI tests"
+	@echo "make test                                    run all engine, AI, and UI tests"
+	@echo "make headless-test                           simulate & verify headless matches across all Wave modes"
+	@echo "make benchmark-ai [BENCHMARK_MATCHES=200]    run full 5-level AI win/loss benchmark matrix"
+	@echo "make train-ai [TRAIN_EPISODES=6000]          train HRL weights in release mode and verify logs"
 	@echo "make debug                                   Debug build of Twin Trails.app into build/"
 	@echo "make build                                   Release build of Twin Trails.app into build/"
 	@echo "make run                                     build, install in ~/Applications/TwinTrailsDev and open it"

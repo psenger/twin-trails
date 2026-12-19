@@ -58,6 +58,16 @@ for bundle in "${BIN_DIR}"/*.bundle; do
 done
 shopt -u nullglob
 
+# Create English localization strings for Spotlight indexing and Launch Services display name
+mkdir -p "${RESOURCES_DIR}/en.lproj"
+cat > "${RESOURCES_DIR}/en.lproj/InfoPlist.strings" <<STRINGS
+"CFBundleDisplayName" = "${APP_NAME}";
+"CFBundleName" = "${APP_NAME}";
+"CFBundleSpokenName" = "${APP_NAME}";
+"NSHumanReadableCopyright" = "Copyright © 2026 Philip Senger";
+"MDItemKeywords" = "Twin Trails, TwinTrails, Board Game, Strategy Game, Two Player, Solo AI, Japanese Board Game";
+STRINGS
+
 cat > "${CONTENTS_DIR}/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -69,26 +79,42 @@ cat > "${CONTENTS_DIR}/Info.plist" <<PLIST
     <string>${APP_NAME}</string>
     <key>CFBundleExecutable</key>
     <string>${EXEC_NAME}</string>
+    <key>CFBundleGetInfoString</key>
+    <string>${APP_NAME} ${APP_VERSION} — A Journey for Two</string>
     <key>CFBundleIconFile</key>
+    <string>AppIcon</string>
+    <key>CFBundleIconName</key>
     <string>AppIcon</string>
     <key>CFBundleIdentifier</key>
     <string>${BUNDLE_ID}</string>
     <key>CFBundleInfoDictionaryVersion</key>
     <string>6.0</string>
+    <key>CFBundleLocalizations</key>
+    <array>
+        <string>en</string>
+    </array>
     <key>CFBundleName</key>
     <string>${APP_NAME}</string>
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
     <string>${APP_VERSION}</string>
+    <key>CFBundleSpokenName</key>
+    <string>${APP_NAME}</string>
     <key>CFBundleVersion</key>
     <string>${BUILD_NUMBER}</string>
     <key>LSApplicationCategoryType</key>
-    <string>public.app-category.games</string>
+    <string>public.app-category.board-games</string>
+    <key>LSHasLocalizedDisplayName</key>
+    <true/>
     <key>LSMinimumSystemVersion</key>
     <string>14.0</string>
+    <key>MDItemKeywords</key>
+    <string>Twin Trails, TwinTrails, Board Game, Strategy Game, Two Player, Solo AI, Japanese Board Game</string>
     <key>NSHighResolutionCapable</key>
     <true/>
+    <key>NSHumanReadableCopyright</key>
+    <string>Copyright © 2026 Philip Senger</string>
     <key>NSPrincipalClass</key>
     <string>NSApplication</string>
     <key>TwinTrailsBuilt</key>
