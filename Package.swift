@@ -30,7 +30,8 @@ let package = Package(
             dependencies: ["TwinTrailsEngine"],
             path: "Sources/TwinTrailsUI",
             resources: [
-                .copy("Resources/SVG")
+                .copy("Resources/SVG"),
+                .copy("Resources/Audio")
             ]
         ),
         .executableTarget(

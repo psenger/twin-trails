@@ -47,6 +47,39 @@ import TwinTrailsEngine
         }
     }
 
+    // Also render at minimum window size (1180x760) to verify zero clipping and zero scrollbars
+    let minRoot = TwinTrailsRootView(viewModel: vm).frame(width: 1180, height: 760)
+    let minRenderer = ImageRenderer(content: minRoot)
+    minRenderer.scale = 1.0
+    if let cgImage = minRenderer.cgImage {
+        let rep = NSBitmapImageRep(cgImage: cgImage)
+        if let png = rep.representation(using: .png, properties: [:]) {
+            try png.write(to: URL(fileURLWithPath: "/tmp/board-min-check.png"))
+        }
+    }
+
+    // Render Seashore 3-Wave-tile choice at minimum window size (1180x760) to verify wrapping without clipping
+    if var hist = vm.history, let die = hist.current.dice.first(where: { $0.character == .pilgrim }) {
+        var s = hist.current
+        s.phase = .awaitingSpaceAction(
+            actingPlayer: .green,
+            pending: .seashoreWaveChoice(availableKinds: [.pilgrim, .merchant, .artist]),
+            die: die,
+            isHotSpringRepeat: false
+        )
+        hist = MatchHistory(initialState: s)
+        vm.history = hist
+    }
+    let seashoreRoot = TwinTrailsRootView(viewModel: vm).frame(width: 1180, height: 760)
+    let seashoreRenderer = ImageRenderer(content: seashoreRoot)
+    seashoreRenderer.scale = 1.0
+    if let cgImage = seashoreRenderer.cgImage {
+        let rep = NSBitmapImageRep(cgImage: cgImage)
+        if let png = rep.representation(using: .png, properties: [:]) {
+            try png.write(to: URL(fileURLWithPath: "/tmp/seashore-min-check.png"))
+        }
+    }
+
     // Also render a zoomed 2x preview of the Merchant coin pile, forged gold bars, and all 12 SVG variants
     let treasurePreview = VStack(alignment: .leading, spacing: 14) {
         Text("6 Japanese Coin Variants (Kan'ei Tsuho)").font(.headline)
@@ -85,6 +118,22 @@ import TwinTrailsEngine
         let rep = NSBitmapImageRep(cgImage: cgImage)
         if let png = rep.representation(using: .png, properties: [:]) {
             try png.write(to: URL(fileURLWithPath: "/tmp/treasure-check.png"))
+        }
+    }
+
+    // Render SetupView at exact minimum window dimensions (1180x760) to verify zero scrollbars and clean fit
+    let setupVM = GameSessionViewModel(
+        saveStore: SaveStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("setup-snap-\(UUID().uuidString)")),
+        soundEngine: NoOpSoundEngine()
+    )
+    setupVM.hasSavedMatch = true
+    let setupView = SetupView(viewModel: setupVM).frame(width: 1180, height: 760)
+    let setupRenderer = ImageRenderer(content: setupView)
+    setupRenderer.scale = 1.0
+    if let cgImage = setupRenderer.cgImage {
+        let rep = NSBitmapImageRep(cgImage: cgImage)
+        if let png = rep.representation(using: .png, properties: [:]) {
+            try png.write(to: URL(fileURLWithPath: "/tmp/setup-check.png"))
         }
     }
 }

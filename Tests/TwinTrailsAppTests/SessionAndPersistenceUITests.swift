@@ -147,5 +147,12 @@ struct SessionAndPersistenceUITests {
                 }
             }
         }
+
+        // Verify the bundled seamless island ambience loop exists in TwinTrailsUI resources
+        let ambienceURL = SynthesizedSoundEngine.ambienceResourceURL()
+        #expect(ambienceURL != nil, "Expected bundled island-ambience-loop.m4a in Audio resources")
+        if let ambienceURL {
+            #expect(FileManager.default.fileExists(atPath: ambienceURL.path))
+        }
     }
 }

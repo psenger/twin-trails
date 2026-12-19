@@ -463,7 +463,10 @@ public enum GameReducer {
                   let idx = state.player(affected).wares.firstIndex(of: ware) else {
                 throw GameRuleError.illegalSpaceAction("Player does not hold \(ware.displayName) to return.")
             }
-            state.updatePlayer(affected) { $0.wares.remove(at: idx) }
+            state.updatePlayer(affected) {
+                $0.wares.remove(at: idx)
+                $0.wares.sort()
+            }
             state.wareBag.append(ware)
             state.wareBag.shuffle(using: &state.rng)
             state.appendLog(actor: affected, character: .merchant, summary: "Returned 1 \(ware.displayName) to the bag after losing Robust Merchant.")
@@ -476,6 +479,7 @@ public enum GameReducer {
             for _ in 0..<actual {
                 drawn.append(state.wareBag.removeLast())
             }
+            drawn.sort()
             let capacity = state.wareCapacity(for: acting)
             let maxKeep = max(0, capacity - state.player(acting).wares.count)
             state.appendLog(
@@ -507,7 +511,10 @@ public enum GameReducer {
                     returned.append(ware)
                 }
             }
-            state.updatePlayer(acting) { $0.wares.append(contentsOf: kept) }
+            state.updatePlayer(acting) {
+                $0.wares.append(contentsOf: kept)
+                $0.wares.sort()
+            }
             state.wareBag.append(contentsOf: returned)
             state.wareBag.shuffle(using: &state.rng)
 
@@ -528,6 +535,7 @@ public enum GameReducer {
                     }
                     return false
                 }
+                player.wares.sort()
             }
             state.wareBag.append(contentsOf: Array(repeating: wareType, count: quantity))
             state.wareBag.shuffle(using: &state.rng)

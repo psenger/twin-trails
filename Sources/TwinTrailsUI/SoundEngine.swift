@@ -27,10 +27,12 @@ public extension SoundPlaying {
 @MainActor
 public final class SynthesizedSoundEngine: SoundPlaying {
     private static let muteDefaultsKey = "TwinTrails.SoundMuted"
+    private static let ambientTargetVolume: Float = 0.28
 
     public var isMuted: Bool {
         didSet {
             UserDefaults.standard.set(isMuted, forKey: Self.muteDefaultsKey)
+            updateAmbientPlaybackState()
         }
     }
 
@@ -41,10 +43,63 @@ public final class SynthesizedSoundEngine: SoundPlaying {
     private let sampleRate: Double = 44100.0
     private var audioAvailable = false
 
+    private var ambientPlayer: AVAudioPlayer?
+    private var ambientPauseTask: Task<Void, Never>?
+
     public init(enableHardware: Bool = true) {
         self.isMuted = UserDefaults.standard.bool(forKey: Self.muteDefaultsKey)
         if enableHardware {
             setupAudioEngine()
+            setupAmbientPlayer()
+            updateAmbientPlaybackState(immediate: true)
+        }
+    }
+
+    internal static func ambienceResourceURL() -> URL? {
+        if let direct = Bundle.module.url(forResource: "island-ambience-loop", withExtension: "m4a", subdirectory: "Audio") {
+            return direct
+        }
+        return Bundle.module.url(forResource: "island-ambience-loop", withExtension: "m4a")
+    }
+
+    private func setupAmbientPlayer() {
+        guard let url = Self.ambienceResourceURL() else { return }
+        do {
+            let player = try AVAudioPlayer(contentsOf: url)
+            player.numberOfLoops = -1
+            player.volume = 0
+            player.prepareToPlay()
+            self.ambientPlayer = player
+        } catch {
+            self.ambientPlayer = nil
+        }
+    }
+
+    private func updateAmbientPlaybackState(immediate: Bool = false) {
+        ambientPauseTask?.cancel()
+        ambientPauseTask = nil
+
+        guard let player = ambientPlayer else { return }
+        if isMuted {
+            if immediate {
+                player.volume = 0
+                if player.isPlaying {
+                    player.pause()
+                }
+            } else if player.isPlaying {
+                player.setVolume(0, fadeDuration: 0.35)
+                ambientPauseTask = Task { @MainActor [weak self] in
+                    try? await Task.sleep(for: .milliseconds(380))
+                    guard let self, self.isMuted else { return }
+                    self.ambientPlayer?.pause()
+                }
+            }
+        } else {
+            if !player.isPlaying {
+                player.volume = 0
+                player.play()
+            }
+            player.setVolume(Self.ambientTargetVolume, fadeDuration: immediate ? 1.2 : 0.75)
         }
     }
 

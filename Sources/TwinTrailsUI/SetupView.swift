@@ -35,109 +35,119 @@ public struct SetupView: View {
         ZStack {
             CenterStageBackdropView().ignoresSafeArea()
 
-            ScrollView {
-                VStack(spacing: 24) {
-                    // Header Banner
-                    VStack(spacing: 10) {
-                        HStack(spacing: 16) {
-                            SVGAssetView(.meeplePurplePilgrim).frame(width: 48, height: 48)
-                            SVGAssetView(.iconCompass).frame(width: 44, height: 44)
-                            SVGAssetView(.meepleGreenArtist).frame(width: 48, height: 48)
-                        }
+            VStack(spacing: 16) {
+                Spacer(minLength: 4)
+
+                // Compact Editorial Header
+                HStack(spacing: 14) {
+                    HStack(spacing: 8) {
+                        SVGAssetView(.meeplePurplePilgrim).frame(width: 38, height: 38)
+                        SVGAssetView(.iconCompass).frame(width: 34, height: 34)
+                        SVGAssetView(.meepleGreenArtist).frame(width: 38, height: 38)
+                    }
+
+                    VStack(alignment: .leading, spacing: 1) {
                         Text("Twin Trails")
-                            .font(.system(size: 40, weight: .bold, design: .serif))
+                            .font(.system(size: 32, weight: .bold, design: .serif))
                             .foregroundStyle(TwinTrailsTheme.sumiInk)
                         Text("A Journey for Two")
-                            .font(.system(size: 18, weight: .medium, design: .serif))
+                            .font(.system(size: 14, weight: .medium, design: .serif))
                             .foregroundStyle(TwinTrailsTheme.mutedInk)
                     }
-                    .padding(.top, 12)
 
-                    if viewModel.setAsideSaveURL != nil {
-                        HStack(spacing: 10) {
-                            Image(systemName: "exclamationmark.triangle.fill")
-                                .foregroundStyle(TwinTrailsTheme.vermilion)
-                            Text("The last automatic save was set aside after an interrupted launch.")
-                                .font(.callout)
-                                .foregroundStyle(TwinTrailsTheme.sumiInk)
-                            Spacer()
-                        }
-                        .padding(12)
-                        .background(TwinTrailsTheme.cardSurface, in: RoundedRectangle(cornerRadius: 12))
-                        .overlay(RoundedRectangle(cornerRadius: 12).stroke(TwinTrailsTheme.vermilion.opacity(0.4), lineWidth: 1))
-                        .frame(maxWidth: 760)
-                    }
+                    Spacer()
 
-                    // Resume Saved Match Banner (if available)
                     if viewModel.hasSavedMatch {
-                        HStack(spacing: 16) {
+                        HStack(spacing: 12) {
                             Image(systemName: "clock.arrow.circlepath")
-                                .font(.title2)
+                                .font(.title3)
                                 .foregroundStyle(TwinTrailsTheme.vermilion)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text("Unfinished Journey Found")
-                                    .font(.headline)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text("Unfinished Journey")
+                                    .font(.subheadline.bold())
                                     .foregroundStyle(TwinTrailsTheme.sumiInk)
-                                Text("Continue right where both travelers left off.")
-                                    .font(.subheadline)
+                                Text("Pick up where you left off.")
+                                    .font(.caption)
                                     .foregroundStyle(TwinTrailsTheme.mutedInk)
                             }
-                            Spacer()
-                            Button("Resume Saved Match") {
+                            Button("Resume") {
                                 viewModel.resumeSavedMatch()
                             }
                             .buttonStyle(.borderedProminent)
                             .tint(TwinTrailsTheme.vermilion)
+                            .controlSize(.regular)
                         }
-                        .padding(16)
-                        .background(TwinTrailsTheme.cardSurface, in: RoundedRectangle(cornerRadius: 14))
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 10)
+                        .background(TwinTrailsTheme.cardSurface, in: RoundedRectangle(cornerRadius: 12))
                         .overlay(
-                            RoundedRectangle(cornerRadius: 14)
+                            RoundedRectangle(cornerRadius: 12)
                                 .stroke(TwinTrailsTheme.vermilion.opacity(0.45), lineWidth: 1.5)
                         )
-                        .frame(maxWidth: 760)
                     }
+                }
+                .frame(maxWidth: 960)
 
-                    // Player Configuration Card
-                    VStack(alignment: .leading, spacing: 16) {
-                        Label("Travelers & Compass First Player", systemImage: "person.2.fill")
-                            .font(.headline)
+                if viewModel.setAsideSaveURL != nil {
+                    HStack(spacing: 10) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .foregroundStyle(TwinTrailsTheme.vermilion)
+                        Text("The last automatic save was set aside after an interrupted launch.")
+                            .font(.callout)
                             .foregroundStyle(TwinTrailsTheme.sumiInk)
-
-                        HStack(spacing: 20) {
-                            playerCard(
-                                color: .purple,
-                                name: $purpleName,
-                                avatar: $purpleAvatar,
-                                subtitle: "3 Moon · 3 Waterfall · 2 Mountain · 2 Bamboo"
-                            )
-                            playerCard(
-                                color: .green,
-                                name: $greenName,
-                                avatar: $greenAvatar,
-                                subtitle: "2 Moon · 2 Waterfall · 3 Mountain · 3 Bamboo"
-                            )
-                        }
+                        Spacer()
                     }
-                    .padding(20)
-                    .background(TwinTrailsTheme.cardSurface, in: RoundedRectangle(cornerRadius: 16))
-                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(TwinTrailsTheme.subtleBorder, lineWidth: 1))
-                    .frame(maxWidth: 760)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 9)
+                    .background(TwinTrailsTheme.cardSurface, in: RoundedRectangle(cornerRadius: 12))
+                    .overlay(RoundedRectangle(cornerRadius: 12).stroke(TwinTrailsTheme.vermilion.opacity(0.4), lineWidth: 1))
+                    .frame(maxWidth: 960)
+                }
 
+                // Row 1: Travelers & Compass First Player
+                VStack(alignment: .leading, spacing: 12) {
+                    Label("Travelers & Compass First Player", systemImage: "person.2.fill")
+                        .font(.headline)
+                        .foregroundStyle(TwinTrailsTheme.sumiInk)
+
+                    HStack(spacing: 16) {
+                        playerCard(
+                            color: .purple,
+                            name: $purpleName,
+                            avatar: $purpleAvatar,
+                            subtitle: "3 Moon · 3 Waterfall · 2 Mountain · 2 Bamboo"
+                        )
+                        playerCard(
+                            color: .green,
+                            name: $greenName,
+                            avatar: $greenAvatar,
+                            subtitle: "2 Moon · 2 Waterfall · 3 Mountain · 3 Bamboo"
+                        )
+                    }
+                }
+                .padding(16)
+                .background(TwinTrailsTheme.cardSurface, in: RoundedRectangle(cornerRadius: 16))
+                .overlay(RoundedRectangle(cornerRadius: 16).stroke(TwinTrailsTheme.subtleBorder, lineWidth: 1))
+                .frame(maxWidth: 960)
+
+                // Row 2: Wave Tiles Module + Sound & Island Ambience Side-by-Side
+                HStack(alignment: .top, spacing: 16) {
                     // Wave Tile Configuration Card
-                    VStack(alignment: .leading, spacing: 14) {
-                        HStack {
-                            Label("Wave Tiles Module", systemImage: "water.waves")
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack(spacing: 10) {
+                            Label("Wave Tiles", systemImage: "water.waves")
                                 .font(.headline)
                                 .foregroundStyle(TwinTrailsTheme.sumiInk)
-                            Spacer()
+                                .lineLimit(1)
+                            Spacer(minLength: 8)
                             Picker("Wave Mode", selection: $waveModeSelection) {
                                 ForEach(WaveModeTab.allCases) { tab in
                                     Text(tab.rawValue).tag(tab)
                                 }
                             }
+                            .labelsHidden()
                             .pickerStyle(.segmented)
-                            .frame(width: 320)
+                            .frame(width: 280)
                         }
 
                         switch waveModeSelection {
@@ -145,72 +155,126 @@ public struct SetupView: View {
                             Text("Each of the 3 double-sided Wave tiles will be placed on a random side at the start of the journey.")
                                 .font(.subheadline)
                                 .foregroundStyle(TwinTrailsTheme.mutedInk)
+                                .fixedSize(horizontal: false, vertical: true)
                         case .disabled:
                             Text("Play without Wave tiles. The 3 Wave ocean slots remain empty and Seashore spaces have no effect.")
                                 .font(.subheadline)
                                 .foregroundStyle(TwinTrailsTheme.mutedInk)
+                                .fixedSize(horizontal: false, vertical: true)
                         case .manual:
-                            HStack(spacing: 14) {
+                            HStack(spacing: 10) {
                                 wavePickerCard(kind: .pilgrim, side: $pilgrimSide)
                                 wavePickerCard(kind: .merchant, side: $merchantSide)
                                 wavePickerCard(kind: .artist, side: $artistSide)
                             }
                         }
                     }
-                    .padding(20)
+                    .padding(16)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                     .background(TwinTrailsTheme.cardSurface, in: RoundedRectangle(cornerRadius: 16))
                     .overlay(RoundedRectangle(cornerRadius: 16).stroke(TwinTrailsTheme.subtleBorder, lineWidth: 1))
-                    .frame(maxWidth: 760)
 
-                    // Primary Actions
-                    HStack(spacing: 14) {
-                        Button {
-                            viewModel.showingHelp = true
-                        } label: {
-                            Label("Rules & Help", systemImage: "book.fill")
-                                .frame(minWidth: 130)
-                        }
-                        .buttonStyle(.bordered)
-                        .controlSize(.large)
-
-                        Button {
-                            viewModel.openLoadSheet()
-                        } label: {
-                            Label("Load Game…", systemImage: "folder")
-                                .frame(minWidth: 130)
-                        }
-                        .buttonStyle(.bordered)
-                        .controlSize(.large)
-
-                        Button {
-                            let mode: WaveTileMode
-                            switch waveModeSelection {
-                            case .random: mode = .random
-                            case .disabled: mode = .disabled
-                            case .manual: mode = .manual(pilgrim: pilgrimSide, merchant: merchantSide, artist: artistSide)
-                            }
-                            let config = MatchConfiguration(
-                                purpleName: purpleName.trimmingCharacters(in: .whitespacesAndNewlines),
-                                greenName: greenName.trimmingCharacters(in: .whitespacesAndNewlines),
-                                purpleAvatar: purpleAvatar,
-                                greenAvatar: greenAvatar,
-                                compassPlayer: compassPlayer,
-                                waveTileMode: mode
+                    // Sound & Island Ambience Card
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack {
+                            Label(
+                                "Sound & Ambience",
+                                systemImage: viewModel.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill"
                             )
-                            viewModel.startNewMatch(configuration: config)
-                        } label: {
-                            Label("Start Journey", systemImage: "play.fill")
-                                .font(.headline)
-                                .frame(minWidth: 190)
+                            .font(.headline)
+                            .foregroundStyle(viewModel.isMuted ? TwinTrailsTheme.mutedInk : TwinTrailsTheme.coastalBlue)
+                            .lineLimit(1)
+
+                            Spacer(minLength: 8)
+
+                            Toggle(
+                                "Sound & Island Ambience",
+                                isOn: Binding(
+                                    get: { !viewModel.isMuted },
+                                    set: { enabled in viewModel.isMuted = !enabled }
+                                )
+                            )
+                            .labelsHidden()
+                            .toggleStyle(.switch)
+                            .tint(TwinTrailsTheme.coastalBlue)
                         }
-                        .buttonStyle(.borderedProminent)
-                        .tint(TwinTrailsTheme.purplePrimary)
-                        .controlSize(.large)
+
+                        Text("Continuous Japanese mountain, stream, coast, and twilight nature loop plus tabletop sound effects.")
+                            .font(.caption)
+                            .foregroundStyle(TwinTrailsTheme.mutedInk)
+                            .fixedSize(horizontal: false, vertical: true)
+
+                        Spacer(minLength: 0)
+
+                        HStack(spacing: 6) {
+                            Circle()
+                                .fill(viewModel.isMuted ? TwinTrailsTheme.mutedInk.opacity(0.45) : TwinTrailsTheme.greenPrimary)
+                                .frame(width: 7, height: 7)
+                            Text(viewModel.isMuted ? "Silenced" : "Playing ambient island loop")
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(viewModel.isMuted ? TwinTrailsTheme.mutedInk : TwinTrailsTheme.greenPrimary)
+                        }
                     }
-                    .padding(.bottom, 20)
+                    .padding(16)
+                    .frame(width: 290, alignment: .topLeading)
+                    .frame(maxHeight: .infinity, alignment: .topLeading)
+                    .background(TwinTrailsTheme.cardSurface, in: RoundedRectangle(cornerRadius: 16))
+                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(TwinTrailsTheme.subtleBorder, lineWidth: 1))
                 }
-                .padding(24)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: 960)
+
+                // Row 3: Primary Actions
+                HStack(spacing: 14) {
+                    Button {
+                        viewModel.showingHelp = true
+                    } label: {
+                        Label("Rules & Help", systemImage: "book.fill")
+                            .frame(minWidth: 130)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.large)
+
+                    Button {
+                        viewModel.openLoadSheet()
+                    } label: {
+                        Label("Load Game…", systemImage: "folder")
+                            .frame(minWidth: 130)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.large)
+
+                    Button {
+                        let mode: WaveTileMode
+                        switch waveModeSelection {
+                        case .random: mode = .random
+                        case .disabled: mode = .disabled
+                        case .manual: mode = .manual(pilgrim: pilgrimSide, merchant: merchantSide, artist: artistSide)
+                        }
+                        let config = MatchConfiguration(
+                            purpleName: purpleName.trimmingCharacters(in: .whitespacesAndNewlines),
+                            greenName: greenName.trimmingCharacters(in: .whitespacesAndNewlines),
+                            purpleAvatar: purpleAvatar,
+                            greenAvatar: greenAvatar,
+                            compassPlayer: compassPlayer,
+                            waveTileMode: mode
+                        )
+                        viewModel.startNewMatch(configuration: config)
+                    } label: {
+                        Label("Start Journey", systemImage: "play.fill")
+                            .font(.headline)
+                            .frame(minWidth: 190)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(TwinTrailsTheme.purplePrimary)
+                    .controlSize(.large)
+                }
+
+                Spacer(minLength: 4)
             }
+            .padding(.horizontal, 28)
+            .padding(.vertical, 18)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .onAppear {
             purpleName = viewModel.configuration.purpleName

@@ -13,18 +13,20 @@ public struct DiceDraftAndActionView: View {
         self.state = state
     }
 
-    private let actionBannerHeight: CGFloat = 88
+    private let actionBannerHeight: CGFloat = 124
 
     public var body: some View {
         VStack(spacing: 8) {
-            ZStack {
+            ZStack(alignment: .topLeading) {
                 if let handoff = viewModel.handoffPrompt {
                     handoffBanner(handoff)
                 } else {
                     contextualActionPanel
                 }
             }
-            .frame(maxWidth: .infinity, minHeight: actionBannerHeight, maxHeight: actionBannerHeight)
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: actionBannerHeight, maxHeight: actionBannerHeight, alignment: .topLeading)
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel("Turn action panel")
 
             diceTray
         }
@@ -44,45 +46,53 @@ public struct DiceDraftAndActionView: View {
 
     private func handoffBanner(_ handoff: HandoffPrompt) -> some View {
         let primary = TwinTrailsTheme.primaryColor(for: handoff.nextPlayer)
-        return HStack(spacing: 14) {
+        return HStack(alignment: .top, spacing: 12) {
             SVGAssetView(SVGAssetName.playerAvatar(for: handoff.nextPlayer, avatar: state.configuration.avatar(for: handoff.nextPlayer)))
-                .frame(width: 44, height: 44)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(handoff.title)
-                    .font(.title3.bold())
+                .frame(width: 40, height: 40)
+                .shadow(color: Color.black.opacity(0.18), radius: 2, y: 1)
+                .padding(.top, 2)
+            VStack(alignment: .leading, spacing: 8) {
+                Text("\(handoff.title) · \(handoff.subtitle)")
+                    .font(.headline)
                     .foregroundStyle(.white)
-                Text(handoff.subtitle)
-                    .font(.subheadline)
-                    .foregroundStyle(.white.opacity(0.92))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.82)
+                    .frame(height: 20, alignment: .leading)
+                ActionButtonFlowLayout(horizontalSpacing: 6, verticalSpacing: 6) {
+                    Button("I'm Ready") {
+                        viewModel.dismissHandoff()
+                    }
+                    .buttonStyle(ActionTrayButtonStyle(role: .primary(background: .white, foreground: primary)))
+                    .keyboardShortcut(.return, modifiers: [])
+                }
             }
-            Spacer()
-            Button("I'm Ready") {
-                viewModel.dismissHandoff()
-            }
-            .buttonStyle(ActionTrayButtonStyle(role: .primary(background: .white, foreground: primary)))
-            .keyboardShortcut(.return, modifiers: [])
+            .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.horizontal, 16)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .frame(minWidth: 0, maxWidth: .infinity, minHeight: actionBannerHeight, maxHeight: actionBannerHeight, alignment: .topLeading)
         .background(primary, in: RoundedRectangle(cornerRadius: 12))
     }
 
-    /// Shared container matching the active Player Header Card's border color, 2.5pt thickness, shadow, and player avatar.
+    /// Shared fixed-height container matching the active Player Header Card's border color, 2.5pt thickness, shadow, and player avatar.
+    /// Top-aligned geometry guarantees zero vertical layout shift across all game phases.
     private func playerActionBanner<Content: View>(
         for color: PlayerColor,
         fill: Color? = nil,
         @ViewBuilder content: () -> Content
     ) -> some View {
         let primary = TwinTrailsTheme.primaryColor(for: color)
-        return HStack(spacing: 12) {
+        return HStack(alignment: .top, spacing: 12) {
             SVGAssetView(SVGAssetName.playerAvatar(for: color, avatar: state.configuration.avatar(for: color)))
                 .frame(width: 40, height: 40)
                 .shadow(color: Color.black.opacity(0.12), radius: 2, y: 1)
+                .padding(.top, 2)
             content()
+                .frame(minWidth: 0, maxWidth: .infinity, alignment: .topLeading)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 8)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .frame(minWidth: 0, maxWidth: .infinity, minHeight: actionBannerHeight, maxHeight: actionBannerHeight, alignment: .topLeading)
         .background(
             fill ?? TwinTrailsTheme.tintColor(for: color).opacity(0.94),
             in: RoundedRectangle(cornerRadius: 12)
@@ -94,6 +104,15 @@ public struct DiceDraftAndActionView: View {
         .shadow(color: Color.black.opacity(0.06), radius: 4, y: 2)
     }
 
+    private func bannerHeader(_ text: String, color: Color) -> some View {
+        Text(text)
+            .font(.headline)
+            .foregroundStyle(color)
+            .lineLimit(1)
+            .minimumScaleFactor(0.82)
+            .frame(height: 20, alignment: .leading)
+    }
+
     // MARK: - Contextual Action Drawer
 
     @ViewBuilder
@@ -102,41 +121,31 @@ public struct DiceDraftAndActionView: View {
         case .awaitingRoll(let active):
             let name = state.configuration.name(for: active)
             playerActionBanner(for: active) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("\(name)'s Turn \(state.turnNumber)")
-                        .font(.headline)
-                        .foregroundStyle(TwinTrailsTheme.primaryColor(for: active))
-                        .lineLimit(1)
-                    Text("Roll all 3 character dice to begin the draft.")
-                        .font(.subheadline)
-                        .foregroundStyle(TwinTrailsTheme.sumiInk)
-                        .lineLimit(1)
+                VStack(alignment: .leading, spacing: 8) {
+                    bannerHeader("\(name)'s Turn \(state.turnNumber) — Roll all 3 character dice", color: TwinTrailsTheme.primaryColor(for: active))
+                    ActionButtonFlowLayout(horizontalSpacing: 6, verticalSpacing: 6) {
+                        Button {
+                            viewModel.perform(.rollDice)
+                        } label: {
+                            Label("Roll 3 Dice", systemImage: "dice.fill")
+                        }
+                        .buttonStyle(ActionTrayButtonStyle(role: .primary(background: TwinTrailsTheme.primaryColor(for: active))))
+                        .keyboardShortcut(.space, modifiers: [])
+                    }
                 }
-                Spacer(minLength: 8)
-                Button {
-                    viewModel.perform(.rollDice)
-                } label: {
-                    Label("Roll 3 Dice", systemImage: "dice.fill")
-                }
-                .buttonStyle(ActionTrayButtonStyle(role: .primary(background: TwinTrailsTheme.primaryColor(for: active))))
-                .keyboardShortcut(.space, modifiers: [])
             }
 
         case .awaitingDieSelection(let acting, let pickIndex):
             let name = state.configuration.name(for: acting)
             let pickName = pickIndex == 0 ? "1st Pick" : (pickIndex == 1 ? "2nd Pick (Opponent)" : "3rd Pick (Final Die)")
             playerActionBanner(for: acting) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("\(name) · \(pickName)")
-                        .font(.headline)
-                        .foregroundStyle(TwinTrailsTheme.primaryColor(for: acting))
-                        .lineLimit(1)
+                VStack(alignment: .leading, spacing: 8) {
+                    bannerHeader("\(name) · \(pickName)", color: TwinTrailsTheme.primaryColor(for: acting))
                     Text("Choose an available character die below.")
                         .font(.subheadline)
                         .foregroundStyle(TwinTrailsTheme.sumiInk)
-                        .lineLimit(1)
+                        .lineLimit(2)
                 }
-                Spacer()
             }
 
         case .awaitingDestination(let acting, let die, let isHotSpringRepeat):
@@ -150,17 +159,13 @@ public struct DiceDraftAndActionView: View {
                 return "\(die.value) step\(die.value == 1 ? "" : "s")"
             }()
             playerActionBanner(for: acting) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("\(name) · Move \(die.character.displayName)\(repeatBadge)")
-                        .font(.headline)
-                        .foregroundStyle(TwinTrailsTheme.primaryColor(for: acting))
-                        .lineLimit(1)
+                VStack(alignment: .leading, spacing: 8) {
+                    bannerHeader("\(name) · Move \(die.character.displayName)\(repeatBadge)", color: TwinTrailsTheme.primaryColor(for: acting))
                     Text("Click a highlighted destination on the island (\(stepsText)).")
                         .font(.subheadline)
                         .foregroundStyle(TwinTrailsTheme.sumiInk)
-                        .lineLimit(1)
+                        .lineLimit(2)
                 }
-                Spacer()
             }
 
         case .awaitingSpaceAction(let acting, let pending, _, _):
@@ -169,39 +174,34 @@ public struct DiceDraftAndActionView: View {
         case .awaitingHotSpringDecision(let acting, let lastDie):
             let name = state.configuration.name(for: acting)
             playerActionBanner(for: acting, fill: TwinTrailsTheme.vermilion.opacity(0.14)) {
-                SVGAssetView(.tokenHotSpring).frame(width: 30, height: 30)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("\(name) · Hot Spring Bonus")
-                        .font(.headline)
-                        .foregroundStyle(TwinTrailsTheme.vermilion)
-                        .lineLimit(1)
-                    Text("Spend your Hot Spring token to repeat \(lastDie.character.displayName) (\(lastDie.value))?")
-                        .font(.subheadline)
-                        .foregroundStyle(TwinTrailsTheme.sumiInk)
-                        .lineLimit(1)
-                }
-                Spacer(minLength: 8)
-                HStack(spacing: 8) {
-                    Button("Save for Later") {
-                        viewModel.perform(.declineHotSpring)
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 6) {
+                        SVGAssetView(.tokenHotSpring).frame(width: 18, height: 18)
+                        bannerHeader("\(name) · Hot Spring — Repeat \(lastDie.character.displayName) (\(lastDie.value))?", color: TwinTrailsTheme.vermilion)
                     }
-                    .buttonStyle(ActionTrayButtonStyle(role: .secondary(tint: TwinTrailsTheme.vermilion)))
-                    Button("Spend Hot Spring") {
-                        viewModel.perform(.spendHotSpring)
+                    ActionButtonFlowLayout(horizontalSpacing: 6, verticalSpacing: 6) {
+                        Button("Spend Hot Spring") {
+                            viewModel.perform(.spendHotSpring)
+                        }
+                        .buttonStyle(ActionTrayButtonStyle(role: .primary(background: TwinTrailsTheme.vermilion)))
+                        Button("Save for Later") {
+                            viewModel.perform(.declineHotSpring)
+                        }
+                        .buttonStyle(ActionTrayButtonStyle(role: .secondary(tint: TwinTrailsTheme.vermilion)))
                     }
-                    .buttonStyle(ActionTrayButtonStyle(role: .primary(background: TwinTrailsTheme.vermilion)))
                 }
             }
 
         case .gameOver:
-            HStack {
+            HStack(alignment: .top) {
                 Text("Journey complete — see final scoring summary.")
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(TwinTrailsTheme.mutedInk)
                 Spacer()
             }
-            .padding(.horizontal, 16)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: actionBannerHeight, maxHeight: actionBannerHeight, alignment: .topLeading)
             .background(TwinTrailsTheme.washiBackground, in: RoundedRectangle(cornerRadius: 12))
         }
     }
@@ -224,22 +224,14 @@ public struct DiceDraftAndActionView: View {
                 }
             }()
             playerActionBanner(for: acting) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("\(name) · \(node.name)")
-                        .font(.headline)
-                        .foregroundStyle(primary)
-                        .lineLimit(1)
-                    Text("Resolve this space or skip its effect.")
-                        .font(.subheadline)
-                        .foregroundStyle(TwinTrailsTheme.sumiInk)
-                        .lineLimit(1)
-                }
-                Spacer(minLength: 8)
-                HStack(spacing: 8) {
-                    Button("Skip") { viewModel.perform(.skipSpaceAction) }
-                        .buttonStyle(ActionTrayButtonStyle(role: .secondary(tint: primary)))
-                    Button(actionTitle) { viewModel.perform(.resolvePilgrimSpace) }
-                        .buttonStyle(ActionTrayButtonStyle(role: .primary(background: primary)))
+                VStack(alignment: .leading, spacing: 8) {
+                    bannerHeader("\(name) · \(node.name)", color: primary)
+                    ActionButtonFlowLayout(horizontalSpacing: 6, verticalSpacing: 6) {
+                        Button(actionTitle) { viewModel.perform(.resolvePilgrimSpace) }
+                            .buttonStyle(ActionTrayButtonStyle(role: .primary(background: primary)))
+                        Button("Skip") { viewModel.perform(.skipSpaceAction) }
+                            .buttonStyle(ActionTrayButtonStyle(role: .secondary(tint: primary)))
+                    }
                 }
             }
 
@@ -247,18 +239,15 @@ public struct DiceDraftAndActionView: View {
             let stealing = state.waveTiles.allSatisfy { $0.owner != .board }
             playerActionBanner(for: acting) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("\(name) · Seashore — \(stealing ? "Steal a Wave tile from opponent" : "Claim an unclaimed Wave tile")")
-                        .font(.headline)
-                        .foregroundStyle(primary)
-                        .lineLimit(1)
-                    HStack(spacing: 8) {
+                    bannerHeader("\(name) · Seashore — \(stealing ? "Steal a Wave tile" : "Claim an unclaimed Wave tile")", color: primary)
+                    ActionButtonFlowLayout(horizontalSpacing: 6, verticalSpacing: 6) {
                         ForEach(availableKinds, id: \.self) { kind in
                             if let tile = state.waveTiles.first(where: { $0.kind == kind }) {
                                 Button {
                                     viewModel.perform(.claimOrStealWaveTile(kind))
                                 } label: {
-                                    HStack(spacing: 6) {
-                                        SVGAssetView(SVGAssetName.wave(tile.power)).frame(width: 20, height: 20)
+                                    HStack(spacing: 5) {
+                                        SVGAssetView(SVGAssetName.wave(tile.power)).frame(width: 18, height: 18)
                                         Text(tile.power.title)
                                     }
                                 }
@@ -266,7 +255,6 @@ public struct DiceDraftAndActionView: View {
                                 .help(tile.power.summary)
                             }
                         }
-                        Spacer(minLength: 8)
                         Button("Skip") { viewModel.perform(.skipSpaceAction) }
                             .buttonStyle(ActionTrayButtonStyle(role: .secondary(tint: primary)))
                     }
@@ -277,23 +265,19 @@ public struct DiceDraftAndActionView: View {
             let wares = WareType.allCases.filter { state.player(affected).wares.contains($0) }
             playerActionBanner(for: affected, fill: TwinTrailsTheme.vermilion.opacity(0.16)) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("\(state.configuration.name(for: affected)) lost Robust Merchant with 6 Wares — choose 1 Ware to return:")
-                        .font(.headline)
-                        .foregroundStyle(TwinTrailsTheme.vermilion)
-                        .lineLimit(1)
-                    HStack(spacing: 8) {
+                    bannerHeader("\(state.configuration.name(for: affected)) lost Robust Merchant (6 Wares) — return 1:", color: TwinTrailsTheme.vermilion)
+                    ActionButtonFlowLayout(horizontalSpacing: 6, verticalSpacing: 6) {
                         ForEach(wares, id: \.self) { ware in
                             Button {
                                 viewModel.perform(.discardOverflowWare(ware))
                             } label: {
-                                HStack(spacing: 6) {
-                                    SVGAssetView(SVGAssetName.ware(ware)).frame(width: 20, height: 20)
+                                HStack(spacing: 5) {
+                                    SVGAssetView(SVGAssetName.ware(ware)).frame(width: 18, height: 18)
                                     Text(ware.displayName)
                                 }
                             }
                             .buttonStyle(ActionTrayButtonStyle(role: .primary(background: TwinTrailsTheme.vermilion)))
                         }
-                        Spacer()
                     }
                 }
             }
@@ -301,34 +285,27 @@ public struct DiceDraftAndActionView: View {
         case .mountainTownConfirm(let mtID, let drawCount):
             let town = state.topology.mountainTown(mtID)
             playerActionBanner(for: acting) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("\(name) · \(town.name)")
-                        .font(.headline)
-                        .foregroundStyle(primary)
-                        .lineLimit(1)
-                    Text("Draw \(drawCount) blind Ware\(drawCount == 1 ? "" : "s") from the cloth bag?")
-                        .font(.subheadline)
-                        .foregroundStyle(TwinTrailsTheme.sumiInk)
-                        .lineLimit(1)
-                }
-                Spacer(minLength: 8)
-                HStack(spacing: 8) {
-                    Button("Skip") { viewModel.perform(.skipSpaceAction) }
-                        .buttonStyle(ActionTrayButtonStyle(role: .secondary(tint: primary)))
-                    Button("Draw \(drawCount) Wares") { viewModel.perform(.drawMountainWares) }
-                        .buttonStyle(ActionTrayButtonStyle(role: .primary(background: primary)))
+                VStack(alignment: .leading, spacing: 8) {
+                    bannerHeader("\(name) · \(town.name) — Draw \(drawCount) blind Ware\(drawCount == 1 ? "" : "s")?", color: primary)
+                    ActionButtonFlowLayout(horizontalSpacing: 6, verticalSpacing: 6) {
+                        Button("Draw \(drawCount) Wares") { viewModel.perform(.drawMountainWares) }
+                            .buttonStyle(ActionTrayButtonStyle(role: .primary(background: primary)))
+                        Button("Skip") { viewModel.perform(.skipSpaceAction) }
+                            .buttonStyle(ActionTrayButtonStyle(role: .secondary(tint: primary)))
+                    }
                 }
             }
 
         case .mountainTownKeepWares(_, let drawn, let maxKeep):
+            let sortedDrawn = drawn.enumerated().sorted {
+                if $0.element != $1.element { return $0.element < $1.element }
+                return $0.offset < $1.offset
+            }
             playerActionBanner(for: acting) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("\(name) · Drawn Wares — Select up to \(maxKeep) to keep (rest return to bag)")
-                        .font(.headline)
-                        .foregroundStyle(primary)
-                        .lineLimit(1)
-                    HStack(spacing: 8) {
-                        ForEach(Array(drawn.enumerated()), id: \.offset) { idx, ware in
+                    bannerHeader("\(name) · Drawn Wares — Select up to \(maxKeep) to keep", color: primary)
+                    ActionButtonFlowLayout(horizontalSpacing: 6, verticalSpacing: 6) {
+                        ForEach(sortedDrawn, id: \.offset) { idx, ware in
                             let isSelected = selectedDrawnWareIndices.contains(idx)
                             Button {
                                 if isSelected {
@@ -337,8 +314,8 @@ public struct DiceDraftAndActionView: View {
                                     selectedDrawnWareIndices.insert(idx)
                                 }
                             } label: {
-                                HStack(spacing: 6) {
-                                    SVGAssetView(SVGAssetName.ware(ware)).frame(width: 20, height: 20)
+                                HStack(spacing: 5) {
+                                    SVGAssetView(SVGAssetName.ware(ware)).frame(width: 18, height: 18)
                                     Text(ware.displayName)
                                 }
                             }
@@ -348,7 +325,6 @@ public struct DiceDraftAndActionView: View {
                                 )
                             )
                         }
-                        Spacer(minLength: 8)
                         Button("Confirm (\(selectedDrawnWareIndices.count) Kept)") {
                             viewModel.perform(.keepDrawnWares(indices: Array(selectedDrawnWareIndices).sorted()))
                         }
@@ -361,104 +337,66 @@ public struct DiceDraftAndActionView: View {
             let clampedQty = max(1, min(selectedSellQuantity, maxQuantity))
             let totalCoins = clampedQty * pricePerWare
             playerActionBanner(for: acting) {
-                SVGAssetView(SVGAssetName.ware(wareType)).frame(width: 30, height: 30)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("\(name) · Sell \(wareType.displayName)")
-                        .font(.headline)
-                        .foregroundStyle(primary)
-                        .lineLimit(1)
-                    Text("\(pricePerWare) coins each · select quantity to sell")
-                        .font(.subheadline)
-                        .foregroundStyle(TwinTrailsTheme.sumiInk)
-                        .lineLimit(1)
-                }
-                if maxQuantity > 1 {
-                    Picker("Quantity", selection: $selectedSellQuantity) {
-                        ForEach(1...maxQuantity, id: \.self) { q in
-                            Text("\(q)").tag(q)
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 6) {
+                        SVGAssetView(SVGAssetName.ware(wareType)).frame(width: 18, height: 18)
+                        bannerHeader("\(name) · Sell \(wareType.displayName) (\(pricePerWare) coins each)", color: primary)
+                    }
+                    ActionButtonFlowLayout(horizontalSpacing: 6, verticalSpacing: 6) {
+                        if maxQuantity > 1 {
+                            Picker("Quantity", selection: $selectedSellQuantity) {
+                                ForEach(1...maxQuantity, id: \.self) { q in
+                                    Text("\(q)").tag(q)
+                                }
+                            }
+                            .labelsHidden()
+                            .pickerStyle(.segmented)
+                            .frame(width: min(CGFloat(maxQuantity) * 32, 192), height: 34)
                         }
+                        Button("Sell \(clampedQty) for \(totalCoins) Coins") {
+                            viewModel.perform(.sellWares(quantity: clampedQty))
+                        }
+                        .buttonStyle(ActionTrayButtonStyle(role: .primary(background: TwinTrailsTheme.vermilion)))
+                        Button("Skip") { viewModel.perform(.skipSpaceAction) }
+                            .buttonStyle(ActionTrayButtonStyle(role: .secondary(tint: primary)))
                     }
-                    .pickerStyle(.segmented)
-                    .frame(width: CGFloat(maxQuantity) * 36)
-                }
-                Spacer(minLength: 8)
-                HStack(spacing: 8) {
-                    Button("Skip") { viewModel.perform(.skipSpaceAction) }
-                        .buttonStyle(ActionTrayButtonStyle(role: .secondary(tint: primary)))
-                    Button("Sell \(clampedQty) for \(totalCoins) Coins") {
-                        viewModel.perform(.sellWares(quantity: clampedQty))
-                    }
-                    .buttonStyle(ActionTrayButtonStyle(role: .primary(background: TwinTrailsTheme.vermilion)))
                 }
             }
 
         case .artistActionChoice(_, let visitedPath, let paintFlipCount):
             let maxGifts = MovementCalculator.maxArtistGiftCount(for: acting, visitedPath: visitedPath, state: state)
-            let subtitle: String = {
+            let headerDetail: String = {
                 if paintFlipCount > 0 && maxGifts > 0 {
-                    return "Choose Paint or Gift, or skip this space."
+                    return "Choose Paint or Gift"
                 } else if paintFlipCount > 0 {
-                    return "Paint to flip tiles face up, or skip."
+                    return "Paint or skip"
                 } else if maxGifts > 0 {
-                    return "Gift a matching painting, or skip."
+                    return "Gift or skip"
                 }
-                return "No Artist actions available on this space."
+                return "No actions available"
             }()
 
-            if maxGifts <= 1 {
-                playerActionBanner(for: acting) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("\(name) · Artist Action")
-                            .font(.headline)
-                            .foregroundStyle(primary)
-                            .lineLimit(1)
-                        Text(subtitle)
-                            .font(.subheadline)
-                            .foregroundStyle(TwinTrailsTheme.sumiInk)
-                            .lineLimit(1)
-                    }
-                    Spacer(minLength: 8)
-                    HStack(spacing: 8) {
-                        Button("Skip") { viewModel.perform(.skipSpaceAction) }
-                            .buttonStyle(ActionTrayButtonStyle(role: .secondary(tint: primary)))
+            playerActionBanner(for: acting) {
+                VStack(alignment: .leading, spacing: 8) {
+                    bannerHeader("\(name) · Artist Action — \(headerDetail)", color: primary)
+                    ActionButtonFlowLayout(horizontalSpacing: 6, verticalSpacing: 6) {
                         if paintFlipCount > 0 {
                             Button("Paint (Flip \(paintFlipCount) Tile\(paintFlipCount == 1 ? "" : "s"))") {
                                 viewModel.perform(.artistPaint)
                             }
                             .buttonStyle(ActionTrayButtonStyle(role: .primary(background: primary)))
                         }
-                        if maxGifts == 1 {
-                            Button("Gift 1 Painting") {
-                                viewModel.perform(.artistGift(count: 1))
-                            }
-                            .buttonStyle(ActionTrayButtonStyle(role: .primary(background: TwinTrailsTheme.gold, foreground: TwinTrailsTheme.sumiInk)))
-                        }
-                    }
-                }
-            } else {
-                playerActionBanner(for: acting) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("\(name) · Artist Action — Choose Paint OR Gift")
-                            .font(.headline)
-                            .foregroundStyle(primary)
-                            .lineLimit(1)
-                        HStack(spacing: 8) {
-                            if paintFlipCount > 0 {
-                                Button("Paint (Flip \(paintFlipCount) Tile\(paintFlipCount == 1 ? "" : "s"))") {
-                                    viewModel.perform(.artistPaint)
-                                }
-                                .buttonStyle(ActionTrayButtonStyle(role: .primary(background: primary)))
-                            }
+                        if maxGifts > 0 {
                             ForEach(1...maxGifts, id: \.self) { count in
-                                Button("Gift \(count) Painting\(count == 1 ? "" : "s")") {
+                                let label = maxGifts > 1 ? "Gift \(count)" : "Gift 1 Painting"
+                                Button(label) {
                                     viewModel.perform(.artistGift(count: count))
                                 }
                                 .buttonStyle(ActionTrayButtonStyle(role: .primary(background: TwinTrailsTheme.gold, foreground: TwinTrailsTheme.sumiInk)))
                             }
-                            Spacer(minLength: 8)
-                            Button("Skip") { viewModel.perform(.skipSpaceAction) }
-                                .buttonStyle(ActionTrayButtonStyle(role: .secondary(tint: primary)))
                         }
+                        Button("Skip") { viewModel.perform(.skipSpaceAction) }
+                            .buttonStyle(ActionTrayButtonStyle(role: .secondary(tint: primary)))
                     }
                 }
             }
@@ -492,10 +430,12 @@ public struct DiceDraftAndActionView: View {
     }
 
     private func diceRowContent(roll: DiceRollAnimation?, now: Date, canPickDie: Bool, actorColor: Color) -> some View {
-        HStack(spacing: 18) {
+        HStack(spacing: 10) {
             Text("3-Die Draft")
                 .font(.caption.bold())
                 .foregroundStyle(TwinTrailsTheme.mutedInk)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
 
             ForEach(Array(state.dice.enumerated()), id: \.element.id) { idx, die in
                 let selectable = canPickDie && !die.isUsed
@@ -548,9 +488,10 @@ public struct DiceDraftAndActionView: View {
                 }
                 .buttonStyle(.plain)
                 .disabled(!selectable)
+                .accessibilityLabel("\(die.character.displayName) die, \(die.value) step\(die.value == 1 ? "" : "s"), \(die.isUsed ? "used" : (selectable ? "available" : "unavailable"))")
             }
 
-            Spacer()
+            Spacer(minLength: 6)
 
             HStack(spacing: 6) {
                 pickStepPill("1st", active: state.currentPickIndex == 0 && !isAwaitingRoll, owner: state.activePlayer)
@@ -672,10 +613,80 @@ public struct DiceDraftAndActionView: View {
         let c = TwinTrailsTheme.primaryColor(for: owner)
         return Text("\(label) · \(owner.displayName.prefix(1))")
             .font(.caption2.bold())
-            .padding(.horizontal, 8)
-            .padding(.vertical, 4)
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
+            .frame(width: 50, height: 22)
             .background(active ? c : c.opacity(0.14), in: Capsule())
             .foregroundStyle(active ? .white : c)
+            .accessibilityLabel("\(label) pick, \(owner.displayName)\(active ? ", active" : "")")
+    }
+}
+
+// MARK: - Wrapping Action Button Flow Layout
+
+/// Wraps action buttons onto additional rows when the center column narrows,
+/// preventing wide button rows from expanding the center column and clipping the side panels.
+private struct ActionButtonFlowLayout: Layout {
+    var horizontalSpacing: CGFloat = 8
+    var verticalSpacing: CGFloat = 6
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard !subviews.isEmpty else { return .zero }
+        let availableWidth = proposal.width ?? .infinity
+
+        var rows: [[CGSize]] = [[]]
+        var currentRowWidth: CGFloat = 0
+
+        for subview in subviews {
+            let size = subview.sizeThatFits(.unspecified)
+            let needed = rows[rows.count - 1].isEmpty ? size.width : horizontalSpacing + size.width
+            if !rows[rows.count - 1].isEmpty && currentRowWidth + needed > availableWidth {
+                rows.append([size])
+                currentRowWidth = size.width
+            } else {
+                rows[rows.count - 1].append(size)
+                currentRowWidth += needed
+            }
+        }
+
+        var maxRowWidth: CGFloat = 0
+        var totalHeight: CGFloat = 0
+        for (idx, row) in rows.enumerated() {
+            let rowWidth = row.reduce(0) { $0 + $1.width } + CGFloat(max(0, row.count - 1)) * horizontalSpacing
+            let rowHeight = row.map(\.height).max() ?? 0
+            maxRowWidth = max(maxRowWidth, rowWidth)
+            totalHeight += rowHeight
+            if idx > 0 {
+                totalHeight += verticalSpacing
+            }
+        }
+
+        let resolvedWidth = proposal.width.map { min($0, maxRowWidth) } ?? maxRowWidth
+        return CGSize(width: max(0, resolvedWidth), height: totalHeight)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard !subviews.isEmpty else { return }
+        let maxX = bounds.maxX
+        var cursorX = bounds.minX
+        var cursorY = bounds.minY
+        var currentRowHeight: CGFloat = 0
+
+        for subview in subviews {
+            let size = subview.sizeThatFits(.unspecified)
+            if cursorX > bounds.minX && cursorX + size.width > maxX {
+                cursorX = bounds.minX
+                cursorY += currentRowHeight + verticalSpacing
+                currentRowHeight = 0
+            }
+            subview.place(
+                at: CGPoint(x: cursorX, y: cursorY),
+                anchor: .topLeading,
+                proposal: ProposedViewSize(width: size.width, height: size.height)
+            )
+            cursorX += size.width + horizontalSpacing
+            currentRowHeight = max(currentRowHeight, size.height)
+        }
     }
 }
 
@@ -713,7 +724,7 @@ private struct ActionTrayButtonStyle: ButtonStyle {
             .lineLimit(1)
             .fixedSize(horizontal: true, vertical: false)
             .foregroundStyle(foregroundColor)
-            .padding(.horizontal, 12)
+            .padding(.horizontal, 10)
             .frame(height: 34)
             .background(
                 RoundedRectangle(cornerRadius: 8)

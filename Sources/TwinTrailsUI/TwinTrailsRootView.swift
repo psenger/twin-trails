@@ -49,22 +49,28 @@ public struct TwinTrailsRootView: View {
                         IslandBoardView(viewModel: viewModel, state: state)
                             .padding(8)
                             .background(CenterStageBackdropView())
-                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
 
                         DiceDraftAndActionView(viewModel: viewModel, state: state)
+                            .frame(minWidth: 0, maxWidth: .infinity)
                     }
+                    .frame(minWidth: 0, maxWidth: .infinity)
+                    .layoutPriority(1)
 
                     // Right: Expanded Green Player Character Mats
                     PlayerMatsPanel(state: state, color: .green)
                         .frame(width: 340)
                         .overlay(Rectangle().frame(width: 1).foregroundStyle(TwinTrailsTheme.subtleBorder), alignment: .leading)
-
-                    // Optional Collapsible Move History Drawer
+                }
+                .overlay(alignment: .trailing) {
+                    // Collapsible Move History Drawer overlays cleanly so it never squeezes the board
                     if viewModel.showingMoveLog {
                         MoveLogDrawer(entries: state.moveLog, config: state.configuration)
+                            .shadow(color: Color.black.opacity(0.14), radius: 10, x: -4)
                             .transition(.move(edge: .trailing))
                     }
                 }
+                .clipped()
             }
 
             if case .gameOver(let summary) = state.phase {

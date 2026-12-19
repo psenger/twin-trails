@@ -106,14 +106,14 @@ public struct TopGameToolbar: View {
             .buttonStyle(.bordered)
             .tint(viewModel.showingMoveLog ? TwinTrailsTheme.coastalBlue : nil)
 
-            // Sound Toggle
+            // Sound & Ambience Silence Toggle
             Button {
                 viewModel.toggleMute()
             } label: {
                 Image(systemName: viewModel.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
             }
             .buttonStyle(.bordered)
-            .help(viewModel.isMuted ? "Unmute Sound Effects" : "Mute Sound Effects")
+            .help(viewModel.isMuted ? "Unmute Sound & Ambience" : "Silence Sound & Ambience")
 
             // Help
             Button {

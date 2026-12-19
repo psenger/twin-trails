@@ -134,7 +134,7 @@ struct MerchantCoinPileView: View {
                     }
                 }
             }
-            .frame(height: 42)
+            .frame(height: 38)
 
             // Compact numeric coin readout + floating +N gain badge
             ZStack(alignment: .topTrailing) {
@@ -182,7 +182,7 @@ struct MerchantCoinPileView: View {
             }
         }
         .padding(.horizontal, 7)
-        .padding(.vertical, 5)
+        .padding(.vertical, 4)
         .background(
             RoundedRectangle(cornerRadius: 8)
                 .fill(TwinTrailsTheme.washiBackground)
@@ -362,7 +362,7 @@ struct MerchantGoldBarsRow: View {
 
                     RoundedRectangle(cornerRadius: 8)
                         .fill(TwinTrailsTheme.washiBackground)
-                        .frame(height: 50)
+                        .frame(height: 44)
                         .overlay(
                             RoundedRectangle(cornerRadius: 8)
                                 .stroke(
@@ -377,7 +377,7 @@ struct MerchantGoldBarsRow: View {
                                 // Subtle etched 45° oval impression hinting at the Tenpo gold bar shape
                                 Capsule()
                                     .stroke(TwinTrailsTheme.gold.opacity(0.32), style: StrokeStyle(lineWidth: 1, dash: [3, 2]))
-                                    .frame(width: 40, height: 21)
+                                    .frame(width: 36, height: 19)
                                     .rotationEffect(.degrees(-45))
                             } else {
                                 AnimatedGoldBarView(
@@ -387,7 +387,7 @@ struct MerchantGoldBarsRow: View {
                                     staggerDelay: Double(staggerIdx) * 0.16,
                                     triggerGeneration: forgeGeneration
                                 )
-                                .frame(width: 48, height: 28)
+                                .frame(width: 44, height: 26)
                             }
                         }
                 }

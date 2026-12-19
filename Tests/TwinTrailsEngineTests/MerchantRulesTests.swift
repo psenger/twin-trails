@@ -73,12 +73,16 @@ struct MerchantRulesTests {
             return
         }
         #expect(drawn.count == 4)
+        #expect(drawn == drawn.sorted())
         #expect(maxKeep == 6)
         #expect(state.wareBag.count == 22)
 
+        // Pre-seed an out-of-order ware so we also verify keeping merges into sorted order
+        state.purple.wares = [.fan]
         // Keep 2 of the 4 drawn wares -> 2 return to bag
         state = try GameReducer.apply(.keepDrawnWares(indices: [0, 2]), to: state)
-        #expect(state.purple.wares.count == 2)
+        #expect(state.purple.wares.count == 3)
+        #expect(state.purple.wares == state.purple.wares.sorted())
         #expect(state.wareBag.count == 24)
     }
 

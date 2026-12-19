@@ -30,11 +30,24 @@ public enum CharacterType: String, Codable, CaseIterable, Hashable, Sendable {
     }
 }
 
-public enum WareType: String, Codable, CaseIterable, Hashable, Sendable {
+public enum WareType: String, Codable, CaseIterable, Hashable, Comparable, Sendable {
     case kimono
     case pottery
     case doll
     case fan
+
+    public var sortOrder: Int {
+        switch self {
+        case .kimono: return 0
+        case .pottery: return 1
+        case .doll: return 2
+        case .fan: return 3
+        }
+    }
+
+    public static func < (lhs: WareType, rhs: WareType) -> Bool {
+        lhs.sortOrder < rhs.sortOrder
+    }
 
     public var displayName: String {
         switch self {

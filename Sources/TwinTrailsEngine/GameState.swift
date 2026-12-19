@@ -35,7 +35,7 @@ public struct PlayerState: Codable, Equatable, Hashable, Sendable {
         self.templeTrack = templeTrack
         self.gardenTrack = gardenTrack
         self.coins = coins
-        self.wares = wares
+        self.wares = wares.sorted()
         self.goldSlabs = goldSlabs
         self.paintingTiles = paintingTiles
     }
