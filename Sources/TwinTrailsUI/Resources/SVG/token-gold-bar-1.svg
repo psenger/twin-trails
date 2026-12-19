@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 56">
+  <defs>
+    <linearGradient id="goldRim1" x1="8%" y1="5%" x2="92%" y2="95%">
+      <stop offset="0%" stop-color="#FFF0A6" />
+      <stop offset="45%" stop-color="#E5B130" />
+      <stop offset="100%" stop-color="#9A660E" />
+    </linearGradient>
+    <linearGradient id="goldField1" x1="12%" y1="10%" x2="88%" y2="90%">
+      <stop offset="0%" stop-color="#D9A126" />
+      <stop offset="55%" stop-color="#B57E16" />
+      <stop offset="100%" stop-color="#83550B" />
+    </linearGradient>
+  </defs>
+  <!-- Elongated oval hand-forged gold body with true square center hole -->
+  <path d="M 48 4 A 44 24 0 1 1 48 52 A 44 24 0 1 1 48 4 Z M 42 22 L 42 34 L 54 34 L 54 22 Z" fill="url(#goldRim1)" />
+  <!-- Recessed hammered gold interior -->
+  <path d="M 48 9.5 A 38 18.5 0 1 1 48 46.5 A 38 18.5 0 1 1 48 9.5 Z M 39.5 19.5 L 39.5 36.5 L 56.5 36.5 L 56.5 19.5 Z" fill="url(#goldField1)" />
+  <!-- Hand-forged hammer marks & warm sheen -->
+  <g stroke="#FFEBA0" stroke-linecap="round" fill="none" stroke-opacity="0.45">
+    <path d="M 19 14 Q 32 9 48 9" stroke-width="1.6" />
+    <line x1="20" y1="36" x2="26" y2="39" stroke-width="1.1" />
+    <line x1="70" y1="17" x2="76" y2="20" stroke-width="1.1" />
+    <line x1="65" y1="38" x2="73" y2="36" stroke-width="1.0" />
+  </g>
+  <!-- Crisp outer forged rim & inner bezel -->
+  <ellipse cx="48" cy="28" rx="44" ry="24" fill="none" stroke="#5E3B06" stroke-width="2.0" />
+  <ellipse cx="48" cy="28" rx="38" ry="18.5" fill="none" stroke="#7A4F0B" stroke-width="1.1" stroke-opacity="0.75" />
+  <!-- Raised square center collar -->
+  <rect x="40" y="20" width="16" height="16" rx="1.3" fill="none" stroke="#F4CB59" stroke-width="2.4" />
+  <rect x="42" y="22" width="12" height="12" rx="0.8" fill="none" stroke="#5E3B06" stroke-width="1.5" />
+  <!-- Embossed Tenpo Tsuho obverse characters -->
+  <text x="27.5" y="32.6" font-size="11.5" font-weight="bold" text-anchor="middle" fill="#593706">天保</text>
+  <text x="27" y="32.0" font-size="11.5" font-weight="bold" text-anchor="middle" fill="#FFE68B">天保</text>
+  <text x="69.5" y="32.6" font-size="11.5" font-weight="bold" text-anchor="middle" fill="#593706">通寳</text>
+  <text x="69" y="32.0" font-size="11.5" font-weight="bold" text-anchor="middle" fill="#FFE68B">通寳</text>
+</svg>

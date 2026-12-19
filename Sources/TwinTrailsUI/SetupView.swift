@@ -6,8 +6,16 @@ public struct SetupView: View {
 
     @State private var purpleName: String = "Purple"
     @State private var greenName: String = "Green"
+    @State private var purpleAvatar: PlayerAvatar = .ronin
+    @State private var greenAvatar: PlayerAvatar = .samurai
     @State private var compassPlayer: PlayerColor = .purple
+    @State private var avatarPickerTarget: AvatarPickerTarget?
     @State private var waveModeSelection: WaveModeTab = .random
+
+    private struct AvatarPickerTarget: Identifiable {
+        let color: PlayerColor
+        var id: PlayerColor { color }
+    }
     @State private var pilgrimSide: WaveTileSide = .sideA
     @State private var merchantSide: WaveTileSide = .sideA
     @State private var artistSide: WaveTileSide = .sideA
@@ -100,11 +108,13 @@ public struct SetupView: View {
                             playerCard(
                                 color: .purple,
                                 name: $purpleName,
+                                avatar: $purpleAvatar,
                                 subtitle: "3 Moon · 3 Waterfall · 2 Mountain · 2 Bamboo"
                             )
                             playerCard(
                                 color: .green,
                                 name: $greenName,
+                                avatar: $greenAvatar,
                                 subtitle: "2 Moon · 2 Waterfall · 3 Mountain · 3 Bamboo"
                             )
                         }
@@ -182,6 +192,8 @@ public struct SetupView: View {
                             let config = MatchConfiguration(
                                 purpleName: purpleName.trimmingCharacters(in: .whitespacesAndNewlines),
                                 greenName: greenName.trimmingCharacters(in: .whitespacesAndNewlines),
+                                purpleAvatar: purpleAvatar,
+                                greenAvatar: greenAvatar,
                                 compassPlayer: compassPlayer,
                                 waveTileMode: mode
                             )
@@ -204,19 +216,62 @@ public struct SetupView: View {
             purpleName = viewModel.configuration.purpleName
             greenName = viewModel.configuration.greenName
             compassPlayer = viewModel.configuration.compassPlayer
+            let randomPair = PlayerAvatar.randomDistinctPair()
+            purpleAvatar = randomPair.purple
+            greenAvatar = randomPair.green
+        }
+        .sheet(item: $avatarPickerTarget) { target in
+            AvatarPickerModal(
+                color: target.color,
+                playerName: target.color == .purple
+                    ? (purpleName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Purple" : purpleName)
+                    : (greenName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? "Green" : greenName),
+                selection: target.color == .purple ? $purpleAvatar : $greenAvatar
+            )
         }
     }
 
-    private func playerCard(color: PlayerColor, name: Binding<String>, subtitle: String) -> some View {
+    private func playerCard(
+        color: PlayerColor,
+        name: Binding<String>,
+        avatar: Binding<PlayerAvatar>,
+        subtitle: String
+    ) -> some View {
         let isCompass = compassPlayer == color
         let primary = TwinTrailsTheme.primaryColor(for: color)
+
         return VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                SVGAssetView(SVGAssetName.meeple(color: color, character: .pilgrim))
-                    .frame(width: 34, height: 34)
-                Text(color.displayName + " Set")
-                    .font(.headline)
-                    .foregroundStyle(primary)
+            HStack(spacing: 10) {
+                Button {
+                    avatarPickerTarget = AvatarPickerTarget(color: color)
+                } label: {
+                    ZStack(alignment: .bottomTrailing) {
+                        SVGAssetView(SVGAssetName.playerAvatar(for: color, avatar: avatar.wrappedValue))
+                            .frame(width: 48, height: 48)
+                            .shadow(color: Color.black.opacity(0.14), radius: 2.5, y: 1)
+
+                        Image(systemName: "plus")
+                            .font(.system(size: 10, weight: .heavy))
+                            .foregroundStyle(.white)
+                            .frame(width: 19, height: 19)
+                            .background(primary, in: Circle())
+                            .overlay(Circle().stroke(TwinTrailsTheme.cardSurface, lineWidth: 2))
+                            .shadow(color: Color.black.opacity(0.22), radius: 1.5, y: 1)
+                            .offset(x: 3, y: 3)
+                    }
+                    .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .help("Choose \(color.displayName) Avatar (\(avatar.wrappedValue.displayName))")
+
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(color.displayName + " Set")
+                        .font(.headline)
+                        .foregroundStyle(primary)
+                    Text(avatar.wrappedValue.displayName)
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(TwinTrailsTheme.mutedInk)
+                }
                 Spacer()
                 Button {
                     compassPlayer = color
@@ -272,5 +327,95 @@ public struct SetupView: View {
         .frame(maxWidth: .infinity)
         .background(TwinTrailsTheme.washiBackground.opacity(0.75), in: RoundedRectangle(cornerRadius: 10))
         .overlay(RoundedRectangle(cornerRadius: 10).stroke(TwinTrailsTheme.subtleBorder.opacity(0.7), lineWidth: 1))
+    }
+}
+
+// MARK: - Avatar Picker Modal
+
+private struct AvatarPickerModal: View {
+    @Environment(\.dismiss) private var dismiss
+
+    let color: PlayerColor
+    let playerName: String
+    @Binding var selection: PlayerAvatar
+
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: 14), count: 4)
+
+    var body: some View {
+        let primary = TwinTrailsTheme.primaryColor(for: color)
+
+        VStack(spacing: 18) {
+            HStack(spacing: 12) {
+                SVGAssetView(SVGAssetName.playerAvatar(for: color, avatar: selection))
+                    .frame(width: 44, height: 44)
+                    .shadow(color: Color.black.opacity(0.14), radius: 2.5, y: 1)
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Choose Avatar · \(playerName)")
+                        .font(.headline)
+                        .foregroundStyle(primary)
+                    Text("Select a stylized traveler portrait for this match.")
+                        .font(.caption)
+                        .foregroundStyle(TwinTrailsTheme.mutedInk)
+                }
+
+                Spacer()
+
+                Button {
+                    let others = PlayerAvatar.allCases.filter { $0 != selection }
+                    if let pick = others.randomElement() {
+                        selection = pick
+                    }
+                } label: {
+                    Label("Random", systemImage: "shuffle")
+                        .font(.caption.bold())
+                }
+                .buttonStyle(.bordered)
+            }
+
+            LazyVGrid(columns: columns, spacing: 14) {
+                ForEach(PlayerAvatar.allCases) { option in
+                    let isSelected = selection == option
+                    Button {
+                        selection = option
+                        dismiss()
+                    } label: {
+                        VStack(spacing: 6) {
+                            SVGAssetView(SVGAssetName.playerAvatar(for: color, avatar: option))
+                                .frame(width: 68, height: 68)
+                                .shadow(color: Color.black.opacity(0.14), radius: 2.5, y: 1)
+                            Text(option.displayName)
+                                .font(.caption.bold())
+                                .foregroundStyle(isSelected ? primary : TwinTrailsTheme.sumiInk)
+                                .lineLimit(1)
+                        }
+                        .padding(.vertical, 10)
+                        .padding(.horizontal, 6)
+                        .frame(maxWidth: .infinity)
+                        .background(
+                            RoundedRectangle(cornerRadius: 12)
+                                .fill(isSelected ? TwinTrailsTheme.tintColor(for: color) : TwinTrailsTheme.cardSurface)
+                        )
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12)
+                                .stroke(isSelected ? primary : TwinTrailsTheme.subtleBorder.opacity(0.7), lineWidth: isSelected ? 2.5 : 1)
+                        )
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+
+            HStack {
+                Spacer()
+                Button("Close") {
+                    dismiss()
+                }
+                .buttonStyle(.bordered)
+                .keyboardShortcut(.cancelAction)
+            }
+        }
+        .padding(22)
+        .frame(width: 470)
+        .background(TwinTrailsTheme.washiBackground)
     }
 }

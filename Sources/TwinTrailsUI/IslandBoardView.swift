@@ -93,6 +93,9 @@ public struct IslandBoardView: View {
                     }
                 }
 
+                // Dedicated Hot Spring Token Slot on the board (adjacent to Moonlight Onsen)
+                hotSpringBoardSlotOverlay(in: fitted.size, scale: fitted.width / 1200.0)
+
                 // Hover Path Preview Polyline
                 hoverPathOverlay(in: fitted.size)
 
@@ -132,15 +135,69 @@ public struct IslandBoardView: View {
                 .position(pos)
                 .help(node.name + " (Seashore)")
         case .hotSpring:
-            let onBoard = state.hotSpringOwner == .board
             SVGAssetView(.tokenHotSpring)
-                .frame(width: (onBoard ? 52 : 36) * scale, height: (onBoard ? 52 : 36) * scale)
-                .opacity(onBoard ? 1.0 : 0.42)
-                .shadow(color: onBoard ? TwinTrailsTheme.vermilion.opacity(0.45) : .clear, radius: 5)
+                .frame(width: iconSize, height: iconSize)
+                .opacity(0.85)
                 .position(pos)
-                .help(node.name + (onBoard ? " (Hot Spring Token Available)" : " (Hot Spring Held by Player)"))
+                .help(node.name + " (Hot Spring Space — claim or steal the Hot Spring token)")
         case .coastalTown:
             EmptyView()
+        }
+    }
+
+    private func hotSpringBoardSlotOverlay(in size: CGSize, scale: CGFloat) -> some View {
+        let slotBoardPoint = BoardPoint(x: 976.0 / 1200.0, y: 84.0 / 760.0)
+        let slotPos = point(slotBoardPoint, in: size)
+        let onBoard = state.hotSpringOwner == .board
+        let slotDiameter = 86 * scale
+        let tokenDiameter = 74 * scale
+
+        let onsenNodePos = state.topology.coastalNodes
+            .first(where: { $0.kind == .hotSpring })
+            .map { point($0.position, in: size) }
+
+        return ZStack {
+            // Subtle dashed map tether linking the dedicated Hot Spring token slot to Moonlight Onsen
+            if let onsenNodePos {
+                Path { p in
+                    p.move(to: slotPos)
+                    p.addLine(to: onsenNodePos)
+                }
+                .stroke(
+                    TwinTrailsTheme.vermilion.opacity(0.35),
+                    style: StrokeStyle(lineWidth: max(1.2, 2.0 * scale), lineCap: .round, dash: [4 * scale, 4 * scale])
+                )
+            }
+
+            // Dedicated circular Hot Spring token holder matching the board's dashed slot aesthetic
+            ZStack {
+                Circle()
+                    .fill(Color(red: 0.985, green: 0.945, blue: 0.925).opacity(0.75))
+                    .overlay(
+                        Circle()
+                            .stroke(
+                                TwinTrailsTheme.vermilion.opacity(onBoard ? 0.55 : 0.65),
+                                style: StrokeStyle(lineWidth: max(1.3, 2.0 * scale), dash: [5 * scale, 4 * scale])
+                            )
+                    )
+
+                if onBoard {
+                    SVGAssetView(.tokenHotSpring)
+                        .frame(width: tokenDiameter, height: tokenDiameter)
+                        .shadow(color: TwinTrailsTheme.vermilion.opacity(0.35), radius: 4 * scale, y: 2 * scale)
+                        .transition(.scale(scale: 0.7).combined(with: .opacity))
+                        .help("Hot Spring Token (On Board) — land on Moonlight Onsen to claim it")
+                } else {
+                    SVGAssetView(.tokenHotSpring)
+                        .frame(width: 34 * scale, height: 34 * scale)
+                        .opacity(0.24)
+                        .saturation(0.4)
+                        .help("Hot Spring Token Slot (Currently Held by a Player)")
+                }
+            }
+            .frame(width: slotDiameter, height: slotDiameter)
+            .position(slotPos)
+            .animation(.spring(response: 0.36, dampingFraction: 0.68), value: onBoard)
         }
     }
 
@@ -393,6 +450,15 @@ public struct IslandBoardView: View {
         .allowsHitTesting(false)
     }
 
+    private var selectedMovingMeeple: (color: PlayerColor, character: CharacterType)? {
+        guard viewModel.handoffPrompt == nil,
+              viewModel.activeMeepleAnimation == nil,
+              case .awaitingDestination(let actor, let die, _) = state.phase else {
+            return nil
+        }
+        return (actor, die.character)
+    }
+
     private func meeplesLayer(
         restingPositions: [(PlayerColor, CharacterType, CGPoint)],
         activeAnim: MeepleHopAnimation?,
@@ -401,10 +467,12 @@ public struct IslandBoardView: View {
         in size: CGSize,
         scale: CGFloat
     ) -> some View {
-        ZStack {
+        let selected = selectedMovingMeeple
+        return ZStack {
             ForEach(Array(restingPositions.enumerated()), id: \.offset) { _, item in
                 let (color, character, restingPos) = item
                 let isAnimating = activeAnim?.color == color && activeAnim?.character == character
+                let isSelectedForMove = !isAnimating && selected?.color == color && selected?.character == character
                 let pose = isAnimating
                     ? computeHumanCarryPose(
                         animation: activeAnim!,
@@ -414,25 +482,35 @@ public struct IslandBoardView: View {
                         scale: scale
                     )
                     : MeeplePose(ground: restingPos, lift: 0, scaleFactor: 1.0, tiltDegrees: 0, shadowOpacity: 0.28, shadowRadius: 2.5 * scale)
+                let displayScale = pose.scaleFactor
 
                 ZStack {
                     // Ground contact shadow stays on the board surface while piece is lifted in hand
                     Ellipse()
-                        .fill(Color.black.opacity(pose.shadowOpacity))
+                        .fill(Color.black.opacity(isSelectedForMove ? 0.34 : pose.shadowOpacity))
                         .frame(
-                            width: meepleSize * (0.58 - (pose.lift / max(1, 140 * scale)) * 0.20),
-                            height: meepleSize * 0.20
+                            width: meepleSize * (isSelectedForMove ? 0.86 : (0.58 - (pose.lift / max(1, 140 * scale)) * 0.20)),
+                            height: meepleSize * (isSelectedForMove ? 0.28 : 0.20)
                         )
-                        .blur(radius: pose.shadowRadius)
-                        .position(x: pose.ground.x, y: pose.ground.y + meepleSize * 0.42)
+                        .blur(radius: isSelectedForMove ? 3.5 * scale : pose.shadowRadius)
+                        .position(x: pose.ground.x, y: pose.ground.y + meepleSize * (isSelectedForMove ? 0.54 : 0.42))
 
-                    SVGAssetView(SVGAssetName.meeple(color: color, character: character))
-                        .frame(width: meepleSize, height: meepleSize)
-                        .scaleEffect(pose.scaleFactor)
-                        .rotationEffect(.degrees(pose.tiltDegrees), anchor: .bottom)
-                        .position(x: pose.ground.x, y: pose.ground.y - pose.lift)
+                    if isSelectedForMove {
+                        PulsingSelectedMeepleView(
+                            asset: SVGAssetName.meeple(color: color, character: character),
+                            glowColor: TwinTrailsTheme.primaryColor(for: color),
+                            baseSize: meepleSize
+                        )
+                        .position(x: pose.ground.x, y: pose.ground.y)
+                    } else {
+                        SVGAssetView(SVGAssetName.meeple(color: color, character: character))
+                            .frame(width: meepleSize, height: meepleSize)
+                            .scaleEffect(displayScale)
+                            .rotationEffect(.degrees(pose.tiltDegrees), anchor: .bottom)
+                            .position(x: pose.ground.x, y: pose.ground.y - pose.lift)
+                    }
                 }
-                .zIndex(isAnimating ? 10 : 1)
+                .zIndex(isAnimating ? 10 : (isSelectedForMove ? 8 : 1))
             }
         }
     }
@@ -563,5 +641,46 @@ public struct IslandBoardView: View {
 
     private func point(_ bp: BoardPoint, in size: CGSize) -> CGPoint {
         CGPoint(x: bp.x * size.width, y: bp.y * size.height)
+    }
+}
+
+/// Renders the selected character meeple enlarged and pulsing as a whole, with a silhouette-hugging glow (no circle ring).
+private struct PulsingSelectedMeepleView: View {
+    let asset: SVGAssetName
+    let glowColor: Color
+    let baseSize: CGFloat
+
+    @State private var startTime: Date = Date()
+
+    var body: some View {
+        TimelineView(.animation) { timeline in
+            let elapsed = max(0, timeline.date.timeIntervalSince(startTime))
+            // Smooth 0.20s pop-in ramp from 1.0x up to full pulsing size
+            let ramp = min(1.0, elapsed / 0.20)
+            let easedRamp = 1.0 - pow(1.0 - ramp, 3.0)
+            // Continuous 1.15s breathing pulse across the entire character
+            let wave = (sin(elapsed * (2.0 * .pi / 1.15) - .pi / 2.0) + 1.0) / 2.0
+
+            let targetScale = 1.46 + wave * 0.22
+            let currentScale = 1.0 + (targetScale - 1.0) * easedRamp
+            let hoverLift = CGFloat((3.0 + wave * 4.5) * easedRamp)
+
+            SVGAssetView(asset)
+                .frame(width: baseSize, height: baseSize)
+                .brightness(wave * 0.08 * easedRamp)
+                .shadow(
+                    color: Color(red: 1.0, green: 0.95, blue: 0.68).opacity((0.68 + wave * 0.30) * easedRamp),
+                    radius: CGFloat(4.5 + wave * 6.5)
+                )
+                .shadow(
+                    color: glowColor.opacity((0.52 + wave * 0.42) * easedRamp),
+                    radius: CGFloat(9.0 + wave * 12.0)
+                )
+                .scaleEffect(currentScale, anchor: .bottom)
+                .offset(y: -hoverLift)
+        }
+        .onAppear {
+            startTime = Date()
+        }
     }
 }

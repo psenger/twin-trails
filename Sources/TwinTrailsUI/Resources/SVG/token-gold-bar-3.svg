@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 56">
+  <defs>
+    <linearGradient id="goldRim3" x1="5%" y1="12%" x2="95%" y2="88%">
+      <stop offset="0%" stop-color="#FFF6BF" />
+      <stop offset="48%" stop-color="#EAC248" />
+      <stop offset="100%" stop-color="#A67A1A" />
+    </linearGradient>
+    <linearGradient id="goldField3" x1="14%" y1="8%" x2="86%" y2="92%">
+      <stop offset="0%" stop-color="#DFB238" />
+      <stop offset="55%" stop-color="#BA8E1F" />
+      <stop offset="100%" stop-color="#8A6412" />
+    </linearGradient>
+  </defs>
+  <!-- Sunlit pale hand-forged gold bar with square center hole -->
+  <path d="M 48 4 A 44 24 0 1 1 48 52 A 44 24 0 1 1 48 4 Z M 42 22 L 42 34 L 54 34 L 54 22 Z" fill="url(#goldRim3)" />
+  <path d="M 48 9 A 38.5 19 0 1 1 48 47 A 38.5 19 0 1 1 48 9 Z M 39.5 19.5 L 39.5 36.5 L 56.5 36.5 L 56.5 19.5 Z" fill="url(#goldField3)" />
+  <!-- Diagonal forged striations & sheen -->
+  <g stroke="#FFF4BE" stroke-linecap="round" fill="none" stroke-opacity="0.45">
+    <path d="M 21 13 Q 38 8 56 10" stroke-width="1.7" />
+    <line x1="17" y1="24" x2="22" y2="19" stroke-width="1.0" />
+    <line x1="74" y1="37" x2="79" y2="32" stroke-width="1.0" />
+    <line x1="30" y1="41" x2="38" y2="42" stroke-width="1.1" />
+  </g>
+  <ellipse cx="48" cy="28" rx="44" ry="24" fill="none" stroke="#634509" stroke-width="2.0" />
+  <ellipse cx="48" cy="28" rx="38.5" ry="19" fill="none" stroke="#7E5A0E" stroke-width="1.1" stroke-opacity="0.7" />
+  <!-- Raised square center collar -->
+  <rect x="40" y="20" width="16" height="16" rx="1.2" fill="none" stroke="#F8D972" stroke-width="2.3" />
+  <rect x="42" y="22" width="12" height="12" rx="0.8" fill="none" stroke="#634509" stroke-width="1.4" />
+  <!-- Embossed Tenpo Tsuho characters -->
+  <text x="27.5" y="32.6" font-size="11.2" font-weight="bold" text-anchor="middle" fill="#5D4008">天保</text>
+  <text x="27" y="32.0" font-size="11.2" font-weight="bold" text-anchor="middle" fill="#FFF0A8">天保</text>
+  <text x="69.5" y="32.6" font-size="11.2" font-weight="bold" text-anchor="middle" fill="#5D4008">通寳</text>
+  <text x="69" y="32.0" font-size="11.2" font-weight="bold" text-anchor="middle" fill="#FFF0A8">通寳</text>
+</svg>

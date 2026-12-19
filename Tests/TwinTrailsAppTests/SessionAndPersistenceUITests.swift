@@ -132,4 +132,20 @@ struct SessionAndPersistenceUITests {
         #expect(!store.hasAutosave)
         #expect(!store.resumeWasInterrupted)
     }
+
+    @Test @MainActor func synthesizedSoundBuffersGenerateCleanlyAcrossVariations() {
+        let engine = SynthesizedSoundEngine(enableHardware: false)
+        let effects: [SoundEffect] = [.diceRoll, .meepleMove, .coinGain, .goldSlab, .tileFlip, .waveClaim, .endgame]
+        let variations = [0, 1, 2, 7, 17, 50, Int.max, Int.min, -1]
+
+        for effect in effects {
+            for variation in variations {
+                let buffer = engine.makeBuffer(for: effect, variation: variation)
+                #expect(buffer != nil, "Expected non-nil PCM buffer for \(effect) variation \(variation)")
+                if let buffer {
+                    #expect(buffer.frameLength > 0)
+                }
+            }
+        }
+    }
 }

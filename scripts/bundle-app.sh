@@ -14,21 +14,21 @@ UNIVERSAL="${UNIVERSAL:-0}"
 SIGNING_IDENTITY="${SIGNING_IDENTITY:--}"
 SKIP_SIGNING="${SKIP_SIGNING:-0}"
 
-EXTRA_FLAGS=()
+BUILD_ARGS=(-c "${BUILD_CONFIG}")
 if [[ -n "${SWIFT_BUILD_FLAGS:-}" ]]; then
     read -r -a EXTRA_FLAGS <<< "${SWIFT_BUILD_FLAGS}"
+    BUILD_ARGS+=("${EXTRA_FLAGS[@]}")
 fi
 
-ARCH_FLAGS=()
 if [[ "${UNIVERSAL}" == "1" ]]; then
-    ARCH_FLAGS=(--arch arm64 --arch x86_64)
+    BUILD_ARGS+=(--arch arm64 --arch x86_64)
 fi
 
 echo "Building ${EXEC_NAME} (${BUILD_CONFIG}, version ${APP_VERSION}${UNIVERSAL:+, universal=${UNIVERSAL}})..."
 cd "${ROOT_DIR}"
-swift build -c "${BUILD_CONFIG}" "${EXTRA_FLAGS[@]}" "${ARCH_FLAGS[@]}" --product "${EXEC_NAME}"
+swift build "${BUILD_ARGS[@]}" --product "${EXEC_NAME}"
 
-BIN_DIR="$(swift build -c "${BUILD_CONFIG}" "${EXTRA_FLAGS[@]}" "${ARCH_FLAGS[@]}" --show-bin-path)"
+BIN_DIR="$(swift build "${BUILD_ARGS[@]}" --show-bin-path)"
 EXECUTABLE="${BIN_DIR}/${EXEC_NAME}"
 if [[ ! -f "${EXECUTABLE}" ]]; then
     echo "Error: Executable not found at ${EXECUTABLE}" >&2

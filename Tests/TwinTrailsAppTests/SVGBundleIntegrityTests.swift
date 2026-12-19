@@ -5,7 +5,7 @@ import Testing
 @Suite("SVG Bundle Integrity Tests")
 struct SVGBundleIntegrityTests {
     @Test func allBundledSVGAssetsExistParseAndRenderCleanly() throws {
-        #expect(SVGAssetName.allCases.count == 40)
+        #expect(SVGAssetName.allCases.count == 68)
 
         let colorSpace = CGColorSpaceCreateDeviceRGB()
         guard let ctx = CGContext(

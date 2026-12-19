@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <defs>
+    <linearGradient id="bg_maiko_purple" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F1E9FC" />
+      <stop offset="100%" stop-color="#DDD0F5" />
+    </linearGradient>
+    <linearGradient id="gold_maiko_purple" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FCE58E" />
+      <stop offset="55%" stop-color="#E8B949" />
+      <stop offset="100%" stop-color="#9A6B12" />
+    </linearGradient>
+    <linearGradient id="straw_maiko_purple" x1="10%" y1="0%" x2="90%" y2="100%">
+      <stop offset="0%" stop-color="#F7DC8C" />
+      <stop offset="55%" stop-color="#D7A747" />
+      <stop offset="100%" stop-color="#9A6B20" />
+    </linearGradient>
+    <linearGradient id="cloth_maiko_purple" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#9C78D4" />
+      <stop offset="55%" stop-color="#66409E" />
+      <stop offset="100%" stop-color="#3F216B" />
+    </linearGradient>
+    <linearGradient id="tengu_maiko_purple" x1="15%" y1="10%" x2="85%" y2="90%">
+      <stop offset="0%" stop-color="#E86246" />
+      <stop offset="55%" stop-color="#C83E26" />
+      <stop offset="100%" stop-color="#8A2212" />
+    </linearGradient>
+  </defs>
+  <circle cx="48" cy="48" r="44" fill="url(#bg_maiko_purple)" stroke="#3F216B" stroke-width="3.2" />
+  <circle cx="48" cy="48" r="39.5" fill="none" stroke="#66409E" stroke-width="1.2" stroke-opacity="0.35" />
+  <line x1="21" y1="22" x2="40" y2="34" stroke="url(#gold_maiko_purple)" stroke-width="2.6" stroke-linecap="round" />
+  <line x1="75" y1="24" x2="56" y2="34" stroke="url(#gold_maiko_purple)" stroke-width="2.6" stroke-linecap="round" />
+  <ellipse cx="48" cy="24" rx="13" ry="9" fill="#231D28" stroke="#2A2038" stroke-width="2.2" />
+  <path d="M 24 44 C 22 30 33 22 48 22 C 63 22 74 30 72 44 C 72 54 65 59 59 58 L 37 58 C 31 59 24 54 24 44 Z" fill="#231D28" stroke="#2A2038" stroke-width="2.4" />
+  <path d="M 37 25 Q 48 29 59 25" fill="none" stroke="#D45238" stroke-width="3.6" stroke-linecap="round" />
+  <path d="M 16 80 Q 22 61 48 61 Q 74 61 80 80 Q 66 90 48 90 Q 30 90 16 80 Z" fill="url(#cloth_maiko_purple)" stroke="#2A2038" stroke-width="2.4" stroke-linejoin="round" />
+  <path d="M 36 62 L 48 77 L 60 62" fill="#FFF8EE" stroke="#2A2038" stroke-width="1.8" stroke-linejoin="round" />
+  <path d="M 39 62 L 48 73 L 57 62" fill="none" stroke="#D45238" stroke-width="2.2" />
+  <rect x="44" y="55" width="8" height="9" rx="3" fill="#FCECDD" stroke="#2A2038" stroke-width="1.4" />
+  <ellipse cx="48" cy="46" rx="13.5" ry="14.5" fill="#FFF4E8" stroke="#2A2038" stroke-width="2.1" />
+  <path d="M 35 38 Q 48 31 61 38 Q 57 32 48 32 Q 39 32 35 38 Z" fill="#231D28" />
+  <path d="M 39 45 Q 42.5 43 45.5 45.5 M 50.5 45.5 Q 53.5 43 57 45" fill="none" stroke="#2A2038" stroke-width="1.9" stroke-linecap="round" />
+  <circle cx="38.5" cy="49.5" r="2.6" fill="#F29E96" fill-opacity="0.45" />
+  <circle cx="57.5" cy="49.5" r="2.6" fill="#F29E96" fill-opacity="0.45" />
+  <path d="M 45.5 54 Q 48 52.5 50.5 54 Q 48 56.5 45.5 54 Z" fill="#D45238" />
+  <circle cx="30" cy="31" r="5" fill="#D45238" stroke="#2A2038" stroke-width="1.6" />
+  <circle cx="30" cy="31" r="1.8" fill="#FCE58E" />
+  <circle cx="67" cy="33" r="4.2" fill="url(#gold_maiko_purple)" stroke="#2A2038" stroke-width="1.5" />
+  <path d="M 27 36 L 26 46 M 30 36 L 30 48 M 33 36 L 34 45" stroke="url(#gold_maiko_purple)" stroke-width="1.6" stroke-linecap="round" />
+  <path d="M 55 82 L 62 63 Q 73 62 81 71 L 63 85 Z" fill="url(#gold_maiko_purple)" stroke="#2A2038" stroke-width="1.8" stroke-linejoin="round" />
+  <path d="M 59 83 L 68 65 M 61 84 L 74 68" stroke="#D45238" stroke-width="1.3" stroke-linecap="round" />
+</svg>

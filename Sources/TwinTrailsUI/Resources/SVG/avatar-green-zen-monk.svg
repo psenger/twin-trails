@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <defs>
+    <linearGradient id="bg_zen_monk_green" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E4F4EC" />
+      <stop offset="100%" stop-color="#C5E6D5" />
+    </linearGradient>
+    <linearGradient id="gold_zen_monk_green" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FCE58E" />
+      <stop offset="55%" stop-color="#E8B949" />
+      <stop offset="100%" stop-color="#9A6B12" />
+    </linearGradient>
+    <linearGradient id="straw_zen_monk_green" x1="10%" y1="0%" x2="90%" y2="100%">
+      <stop offset="0%" stop-color="#F7DC8C" />
+      <stop offset="55%" stop-color="#D7A747" />
+      <stop offset="100%" stop-color="#9A6B20" />
+    </linearGradient>
+    <linearGradient id="cloth_zen_monk_green" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#58AD84" />
+      <stop offset="55%" stop-color="#267854" />
+      <stop offset="100%" stop-color="#144A32" />
+    </linearGradient>
+    <linearGradient id="tengu_zen_monk_green" x1="15%" y1="10%" x2="85%" y2="90%">
+      <stop offset="0%" stop-color="#E86246" />
+      <stop offset="55%" stop-color="#C83E26" />
+      <stop offset="100%" stop-color="#8A2212" />
+    </linearGradient>
+  </defs>
+  <circle cx="48" cy="48" r="44" fill="url(#bg_zen_monk_green)" stroke="#144A32" stroke-width="3.2" />
+  <circle cx="48" cy="48" r="39.5" fill="none" stroke="#267854" stroke-width="1.2" stroke-opacity="0.35" />
+  <!-- Layered Buddhist monk robe & golden kesa shoulder sash -->
+  <path d="M 15 80 Q 22 60 48 60 Q 74 60 81 80 Q 67 90 48 90 Q 29 90 15 80 Z" fill="url(#cloth_zen_monk_green)" stroke="#1C2E26" stroke-width="2.4" stroke-linejoin="round" />
+  <path d="M 35 61 L 48 76 L 61 61" fill="#FBF5E8" stroke="#1C2E26" stroke-width="1.9" stroke-linejoin="round" />
+  <path d="M 22 68 L 57 88 L 69 83 L 33 61 Z" fill="url(#gold_zen_monk_green)" stroke="#1C2E26" stroke-width="1.8" stroke-linejoin="round" />
+  <!-- Neck & calm ears -->
+  <rect x="43" y="54" width="10" height="9" rx="3" fill="#F2D2B1" stroke="#1C2E26" stroke-width="1.6" />
+  <ellipse cx="30.5" cy="43" rx="3.4" ry="6.2" fill="#F2D2B1" stroke="#1C2E26" stroke-width="1.9" />
+  <ellipse cx="65.5" cy="43" rx="3.4" ry="6.2" fill="#F2D2B1" stroke="#1C2E26" stroke-width="1.9" />
+  <!-- Clean shaved monk head with subtle warm sheen -->
+  <ellipse cx="48" cy="40" rx="17" ry="19.5" fill="#F5D9BC" stroke="#1C2E26" stroke-width="2.3" />
+  <path d="M 39 27 Q 45 23 53 25" fill="none" stroke="#FFF4E6" stroke-width="2.2" stroke-linecap="round" stroke-opacity="0.75" />
+  <!-- Peaceful curved brows, serene meditative eyes & gentle smile -->
+  <path d="M 37.5 36.5 Q 41.5 34.5 44.5 36.5 M 51.5 36.5 Q 54.5 34.5 58.5 36.5" fill="none" stroke="#1C2E26" stroke-width="1.9" stroke-linecap="round" />
+  <path d="M 38.5 42.5 Q 41.5 40 44.5 42.5 M 51.5 42.5 Q 54.5 40 57.5 42.5" fill="none" stroke="#1C2E26" stroke-width="2.1" stroke-linecap="round" />
+  <circle cx="38" cy="47" r="2.4" fill="#E89582" fill-opacity="0.35" />
+  <circle cx="58" cy="47" r="2.4" fill="#E89582" fill-opacity="0.35" />
+  <path d="M 43.5 51 Q 48 54 52.5 51" fill="none" stroke="#1C2E26" stroke-width="1.8" stroke-linecap="round" />
+  <!-- Chunky wooden juzu prayer beads draped across chest -->
+  <g fill="#A8692B" stroke="#1C2E26" stroke-width="1.4">
+    <circle cx="32" cy="65" r="3.6" />
+    <circle cx="39" cy="69.5" r="3.9" />
+    <circle cx="48" cy="72" r="4.5" fill="url(#gold_zen_monk_green)" />
+    <circle cx="57" cy="69.5" r="3.9" />
+    <circle cx="64" cy="65" r="3.6" />
+  </g>
+</svg>

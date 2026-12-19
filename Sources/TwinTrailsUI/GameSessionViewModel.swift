@@ -385,15 +385,38 @@ public final class GameSessionViewModel {
     }
 
     private func playSound(for action: GameAction, before: GameState, after: GameState) {
+        let purpleSlabsGained = max(0, after.purple.goldSlabs - before.purple.goldSlabs)
+        let greenSlabsGained = max(0, after.green.goldSlabs - before.green.goldSlabs)
+        let totalSlabsGained = purpleSlabsGained + greenSlabsGained
+
+        let purpleWealthDelta = (after.purple.goldSlabs * BoardTopology.coinsPerGoldSlab + after.purple.coins)
+            - (before.purple.goldSlabs * BoardTopology.coinsPerGoldSlab + before.purple.coins)
+        let greenWealthDelta = (after.green.goldSlabs * BoardTopology.coinsPerGoldSlab + after.green.coins)
+            - (before.green.goldSlabs * BoardTopology.coinsPerGoldSlab + before.green.coins)
+        let coinsEarned = max(0, purpleWealthDelta) + max(0, greenWealthDelta)
+
         if case .gameOver = after.phase {
-            soundEngine.play(.endgame)
+            if totalSlabsGained > 0 {
+                soundEngine.play(.goldSlab)
+                soundEngine.play(.endgame, after: 0.28)
+            } else {
+                soundEngine.play(.endgame)
+            }
             return
         }
-        let slabIncreased = (after.purple.goldSlabs > before.purple.goldSlabs) || (after.green.goldSlabs > before.green.goldSlabs)
-        if slabIncreased {
-            soundEngine.play(.goldSlab)
+
+        if totalSlabsGained > 0 {
+            // Coins clink into the tray first, then each forged gold bar clangs into its slot.
+            if coinsEarned > 0 {
+                soundEngine.play(.coinGain)
+            }
+            let baseDelay = coinsEarned > 0 ? 0.16 : 0.0
+            for idx in 0..<totalSlabsGained {
+                soundEngine.play(.goldSlab, after: baseDelay + Double(idx) * 0.20)
+            }
             return
         }
+
         switch action {
         case .rollDice:
             soundEngine.play(.diceRoll)
@@ -401,8 +424,7 @@ public final class GameSessionViewModel {
             // Landing tap is timed with the piece set-down in triggerMeepleHopAnimation
             break
         case .sellWares, .resolvePilgrimSpace:
-            let coinsIncreased = (after.purple.coins != before.purple.coins) || (after.green.coins != before.green.coins)
-            soundEngine.play(coinsIncreased ? .coinGain : .meepleMove)
+            soundEngine.play(coinsEarned > 0 ? .coinGain : .meepleMove)
         case .artistPaint, .artistGift:
             soundEngine.play(.tileFlip)
         case .claimOrStealWaveTile, .spendHotSpring:

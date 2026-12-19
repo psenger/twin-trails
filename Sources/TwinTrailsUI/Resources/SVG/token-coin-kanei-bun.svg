@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="coinRimBun" x1="10%" y1="10%" x2="90%" y2="90%">
+      <stop offset="0%" stop-color="#D4B87A" />
+      <stop offset="50%" stop-color="#A1874D" />
+      <stop offset="100%" stop-color="#6B562B" />
+    </linearGradient>
+    <linearGradient id="coinFieldBun" x1="20%" y1="15%" x2="80%" y2="85%">
+      <stop offset="0%" stop-color="#766338" />
+      <stop offset="55%" stop-color="#584926" />
+      <stop offset="100%" stop-color="#3E3219" />
+    </linearGradient>
+  </defs>
+  <!-- Wide-rimmed Bun-sen reverse with square cutout -->
+  <path d="M 32 3 A 29 29 0 1 1 32 61 A 29 29 0 1 1 32 3 Z M 25 25 L 25 39 L 39 39 L 39 25 Z" fill="url(#coinRimBun)" />
+  <path d="M 32 10.5 A 21.5 21.5 0 1 1 32 53.5 A 21.5 21.5 0 1 1 32 10.5 Z M 22.5 22.5 L 22.5 41.5 L 41.5 41.5 L 41.5 22.5 Z" fill="url(#coinFieldBun)" />
+  <!-- Hand-cast stipple/wear marks in lower field -->
+  <path d="M 19 44 Q 32 49 45 44" fill="none" stroke="#8C7644" stroke-width="1.2" stroke-opacity="0.4" stroke-dasharray="2 3" />
+  <path d="M 11 22 A 25 25 0 0 1 43 8" fill="none" stroke="#EED9A4" stroke-width="1.8" stroke-linecap="round" stroke-opacity="0.65" />
+  <circle cx="32" cy="32" r="29" fill="none" stroke="#3A2E15" stroke-width="1.8" />
+  <circle cx="32" cy="32" r="21.5" fill="none" stroke="#42351A" stroke-width="1.1" stroke-opacity="0.7" />
+  <!-- Raised square collar -->
+  <rect x="23" y="23" width="18" height="18" rx="1.2" fill="none" stroke="#C9AE70" stroke-width="2.4" />
+  <rect x="25" y="25" width="14" height="14" rx="0.8" fill="none" stroke="#3A2E15" stroke-width="1.4" />
+  <!-- Iconic single '文' (Bun) character above square hole -->
+  <text x="32.5" y="21.0" font-size="11.5" font-weight="bold" text-anchor="middle" fill="#2F240F">文</text>
+  <text x="32" y="20.4" font-size="11.5" font-weight="bold" text-anchor="middle" fill="#DFC78B">文</text>
+</svg>

@@ -45,8 +45,8 @@ public struct DiceDraftAndActionView: View {
     private func handoffBanner(_ handoff: HandoffPrompt) -> some View {
         let primary = TwinTrailsTheme.primaryColor(for: handoff.nextPlayer)
         return HStack(spacing: 14) {
-            SVGAssetView(SVGAssetName.meeple(color: handoff.nextPlayer, character: .pilgrim))
-                .frame(width: 42, height: 42)
+            SVGAssetView(SVGAssetName.playerAvatar(for: handoff.nextPlayer, avatar: state.configuration.avatar(for: handoff.nextPlayer)))
+                .frame(width: 44, height: 44)
             VStack(alignment: .leading, spacing: 3) {
                 Text(handoff.title)
                     .font(.title3.bold())
@@ -59,15 +59,39 @@ public struct DiceDraftAndActionView: View {
             Button("I'm Ready") {
                 viewModel.dismissHandoff()
             }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
-            .tint(.white)
-            .foregroundStyle(primary)
+            .buttonStyle(ActionTrayButtonStyle(role: .primary(background: .white, foreground: primary)))
             .keyboardShortcut(.return, modifiers: [])
         }
         .padding(.horizontal, 16)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(primary, in: RoundedRectangle(cornerRadius: 12))
+    }
+
+    /// Shared container matching the active Player Header Card's border color, 2.5pt thickness, shadow, and player avatar.
+    private func playerActionBanner<Content: View>(
+        for color: PlayerColor,
+        fill: Color? = nil,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        let primary = TwinTrailsTheme.primaryColor(for: color)
+        return HStack(spacing: 12) {
+            SVGAssetView(SVGAssetName.playerAvatar(for: color, avatar: state.configuration.avatar(for: color)))
+                .frame(width: 40, height: 40)
+                .shadow(color: Color.black.opacity(0.12), radius: 2, y: 1)
+            content()
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(
+            fill ?? TwinTrailsTheme.tintColor(for: color).opacity(0.94),
+            in: RoundedRectangle(cornerRadius: 12)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 12)
+                .stroke(primary, lineWidth: 2.5)
+        )
+        .shadow(color: Color.black.opacity(0.06), radius: 4, y: 2)
     }
 
     // MARK: - Contextual Action Drawer
@@ -77,48 +101,43 @@ public struct DiceDraftAndActionView: View {
         switch state.phase {
         case .awaitingRoll(let active):
             let name = state.configuration.name(for: active)
-            HStack {
+            playerActionBanner(for: active) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(name)'s Turn \(state.turnNumber)")
                         .font(.headline)
                         .foregroundStyle(TwinTrailsTheme.primaryColor(for: active))
+                        .lineLimit(1)
                     Text("Roll all 3 character dice to begin the draft.")
                         .font(.subheadline)
                         .foregroundStyle(TwinTrailsTheme.sumiInk)
+                        .lineLimit(1)
                 }
-                Spacer()
+                Spacer(minLength: 8)
                 Button {
                     viewModel.perform(.rollDice)
                 } label: {
                     Label("Roll 3 Dice", systemImage: "dice.fill")
-                        .font(.headline)
                 }
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .tint(TwinTrailsTheme.primaryColor(for: active))
+                .buttonStyle(ActionTrayButtonStyle(role: .primary(background: TwinTrailsTheme.primaryColor(for: active))))
                 .keyboardShortcut(.space, modifiers: [])
             }
-            .padding(.horizontal, 16)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(TwinTrailsTheme.tintColor(for: active), in: RoundedRectangle(cornerRadius: 12))
 
         case .awaitingDieSelection(let acting, let pickIndex):
             let name = state.configuration.name(for: acting)
             let pickName = pickIndex == 0 ? "1st Pick" : (pickIndex == 1 ? "2nd Pick (Opponent)" : "3rd Pick (Final Die)")
-            HStack {
+            playerActionBanner(for: acting) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(name) · \(pickName)")
                         .font(.headline)
                         .foregroundStyle(TwinTrailsTheme.primaryColor(for: acting))
+                        .lineLimit(1)
                     Text("Choose an available character die below.")
                         .font(.subheadline)
                         .foregroundStyle(TwinTrailsTheme.sumiInk)
+                        .lineLimit(1)
                 }
                 Spacer()
             }
-            .padding(.horizontal, 16)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(TwinTrailsTheme.tintColor(for: acting), in: RoundedRectangle(cornerRadius: 12))
 
         case .awaitingDestination(let acting, let die, let isHotSpringRepeat):
             let name = state.configuration.name(for: acting)
@@ -130,50 +149,49 @@ public struct DiceDraftAndActionView: View {
                 }
                 return "\(die.value) step\(die.value == 1 ? "" : "s")"
             }()
-            HStack {
+            playerActionBanner(for: acting) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(name) · Move \(die.character.displayName)\(repeatBadge)")
                         .font(.headline)
                         .foregroundStyle(TwinTrailsTheme.primaryColor(for: acting))
+                        .lineLimit(1)
                     Text("Click a highlighted destination on the island (\(stepsText)).")
                         .font(.subheadline)
                         .foregroundStyle(TwinTrailsTheme.sumiInk)
+                        .lineLimit(1)
                 }
                 Spacer()
             }
-            .padding(.horizontal, 16)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(TwinTrailsTheme.tintColor(for: acting), in: RoundedRectangle(cornerRadius: 12))
 
         case .awaitingSpaceAction(let acting, let pending, _, _):
             spaceActionCard(acting: acting, pending: pending)
 
         case .awaitingHotSpringDecision(let acting, let lastDie):
             let name = state.configuration.name(for: acting)
-            HStack(spacing: 12) {
-                SVGAssetView(.tokenHotSpring).frame(width: 36, height: 36)
+            playerActionBanner(for: acting, fill: TwinTrailsTheme.vermilion.opacity(0.14)) {
+                SVGAssetView(.tokenHotSpring).frame(width: 30, height: 30)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(name) · Hot Spring Bonus")
                         .font(.headline)
                         .foregroundStyle(TwinTrailsTheme.vermilion)
+                        .lineLimit(1)
                     Text("Spend your Hot Spring token to repeat \(lastDie.character.displayName) (\(lastDie.value))?")
                         .font(.subheadline)
                         .foregroundStyle(TwinTrailsTheme.sumiInk)
+                        .lineLimit(1)
                 }
-                Spacer()
-                Button("Save for Later") {
-                    viewModel.perform(.declineHotSpring)
+                Spacer(minLength: 8)
+                HStack(spacing: 8) {
+                    Button("Save for Later") {
+                        viewModel.perform(.declineHotSpring)
+                    }
+                    .buttonStyle(ActionTrayButtonStyle(role: .secondary(tint: TwinTrailsTheme.vermilion)))
+                    Button("Spend Hot Spring") {
+                        viewModel.perform(.spendHotSpring)
+                    }
+                    .buttonStyle(ActionTrayButtonStyle(role: .primary(background: TwinTrailsTheme.vermilion)))
                 }
-                .buttonStyle(.bordered)
-                Button("Spend Hot Spring") {
-                    viewModel.perform(.spendHotSpring)
-                }
-                .buttonStyle(.borderedProminent)
-                .tint(TwinTrailsTheme.vermilion)
             }
-            .padding(.horizontal, 16)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(TwinTrailsTheme.vermilion.opacity(0.14), in: RoundedRectangle(cornerRadius: 12))
 
         case .gameOver:
             HStack {
@@ -205,167 +223,154 @@ public struct DiceDraftAndActionView: View {
                 case .seashore: return "Resolve Seashore"
                 }
             }()
-            HStack {
+            playerActionBanner(for: acting) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(name) · \(node.name)")
                         .font(.headline)
                         .foregroundStyle(primary)
+                        .lineLimit(1)
                     Text("Resolve this space or skip its effect.")
                         .font(.subheadline)
                         .foregroundStyle(TwinTrailsTheme.sumiInk)
+                        .lineLimit(1)
                 }
-                Spacer()
-                Button("Skip") { viewModel.perform(.skipSpaceAction) }
-                    .buttonStyle(.bordered)
-                Button(actionTitle) { viewModel.perform(.resolvePilgrimSpace) }
-                    .buttonStyle(.borderedProminent)
-                    .tint(primary)
+                Spacer(minLength: 8)
+                HStack(spacing: 8) {
+                    Button("Skip") { viewModel.perform(.skipSpaceAction) }
+                        .buttonStyle(ActionTrayButtonStyle(role: .secondary(tint: primary)))
+                    Button(actionTitle) { viewModel.perform(.resolvePilgrimSpace) }
+                        .buttonStyle(ActionTrayButtonStyle(role: .primary(background: primary)))
+                }
             }
-            .padding(.horizontal, 16)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(TwinTrailsTheme.tintColor(for: acting), in: RoundedRectangle(cornerRadius: 12))
 
         case .seashoreWaveChoice(let availableKinds):
             let stealing = state.waveTiles.allSatisfy { $0.owner != .board }
-            VStack(alignment: .leading, spacing: 6) {
-                HStack {
+            playerActionBanner(for: acting) {
+                VStack(alignment: .leading, spacing: 8) {
                     Text("\(name) · Seashore — \(stealing ? "Steal a Wave tile from opponent" : "Claim an unclaimed Wave tile")")
-                        .font(.subheadline.bold())
+                        .font(.headline)
                         .foregroundStyle(primary)
-                    Spacer()
-                    Button("Skip") { viewModel.perform(.skipSpaceAction) }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
-                }
-                HStack(spacing: 8) {
-                    ForEach(availableKinds, id: \.self) { kind in
-                        if let tile = state.waveTiles.first(where: { $0.kind == kind }) {
-                            Button {
-                                viewModel.perform(.claimOrStealWaveTile(kind))
-                            } label: {
-                                HStack(spacing: 5) {
-                                    SVGAssetView(SVGAssetName.wave(tile.power)).frame(width: 24, height: 24)
-                                    Text(tile.power.title).font(.caption.bold())
+                        .lineLimit(1)
+                    HStack(spacing: 8) {
+                        ForEach(availableKinds, id: \.self) { kind in
+                            if let tile = state.waveTiles.first(where: { $0.kind == kind }) {
+                                Button {
+                                    viewModel.perform(.claimOrStealWaveTile(kind))
+                                } label: {
+                                    HStack(spacing: 6) {
+                                        SVGAssetView(SVGAssetName.wave(tile.power)).frame(width: 20, height: 20)
+                                        Text(tile.power.title)
+                                    }
                                 }
+                                .buttonStyle(ActionTrayButtonStyle(role: .primary(background: TwinTrailsTheme.coastalBlue)))
+                                .help(tile.power.summary)
                             }
-                            .buttonStyle(.borderedProminent)
-                            .tint(TwinTrailsTheme.coastalBlue)
-                            .help(tile.power.summary)
                         }
+                        Spacer(minLength: 8)
+                        Button("Skip") { viewModel.perform(.skipSpaceAction) }
+                            .buttonStyle(ActionTrayButtonStyle(role: .secondary(tint: primary)))
                     }
-                    Spacer()
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(TwinTrailsTheme.tintColor(for: acting), in: RoundedRectangle(cornerRadius: 12))
 
         case .robustMerchantOverflowDiscard(let affected, _, _, _):
             let wares = WareType.allCases.filter { state.player(affected).wares.contains($0) }
-            VStack(alignment: .leading, spacing: 6) {
-                Text("\(state.configuration.name(for: affected)) lost Robust Merchant with 6 Wares — choose 1 Ware to return:")
-                    .font(.subheadline.bold())
-                    .foregroundStyle(TwinTrailsTheme.vermilion)
-                HStack(spacing: 8) {
-                    ForEach(wares, id: \.self) { ware in
-                        Button {
-                            viewModel.perform(.discardOverflowWare(ware))
-                        } label: {
-                            HStack(spacing: 4) {
-                                SVGAssetView(SVGAssetName.ware(ware)).frame(width: 22, height: 22)
-                                Text(ware.displayName).font(.caption.bold())
+            playerActionBanner(for: affected, fill: TwinTrailsTheme.vermilion.opacity(0.16)) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("\(state.configuration.name(for: affected)) lost Robust Merchant with 6 Wares — choose 1 Ware to return:")
+                        .font(.headline)
+                        .foregroundStyle(TwinTrailsTheme.vermilion)
+                        .lineLimit(1)
+                    HStack(spacing: 8) {
+                        ForEach(wares, id: \.self) { ware in
+                            Button {
+                                viewModel.perform(.discardOverflowWare(ware))
+                            } label: {
+                                HStack(spacing: 6) {
+                                    SVGAssetView(SVGAssetName.ware(ware)).frame(width: 20, height: 20)
+                                    Text(ware.displayName)
+                                }
                             }
+                            .buttonStyle(ActionTrayButtonStyle(role: .primary(background: TwinTrailsTheme.vermilion)))
                         }
-                        .buttonStyle(.borderedProminent)
-                        .tint(TwinTrailsTheme.vermilion)
+                        Spacer()
                     }
-                    Spacer()
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(TwinTrailsTheme.vermilion.opacity(0.16), in: RoundedRectangle(cornerRadius: 12))
 
         case .mountainTownConfirm(let mtID, let drawCount):
             let town = state.topology.mountainTown(mtID)
-            HStack {
+            playerActionBanner(for: acting) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(name) · \(town.name)")
                         .font(.headline)
                         .foregroundStyle(primary)
+                        .lineLimit(1)
                     Text("Draw \(drawCount) blind Ware\(drawCount == 1 ? "" : "s") from the cloth bag?")
                         .font(.subheadline)
                         .foregroundStyle(TwinTrailsTheme.sumiInk)
+                        .lineLimit(1)
                 }
-                Spacer()
-                Button("Skip") { viewModel.perform(.skipSpaceAction) }
-                    .buttonStyle(.bordered)
-                Button("Draw \(drawCount) Wares") { viewModel.perform(.drawMountainWares) }
-                    .buttonStyle(.borderedProminent)
-                    .tint(primary)
+                Spacer(minLength: 8)
+                HStack(spacing: 8) {
+                    Button("Skip") { viewModel.perform(.skipSpaceAction) }
+                        .buttonStyle(ActionTrayButtonStyle(role: .secondary(tint: primary)))
+                    Button("Draw \(drawCount) Wares") { viewModel.perform(.drawMountainWares) }
+                        .buttonStyle(ActionTrayButtonStyle(role: .primary(background: primary)))
+                }
             }
-            .padding(.horizontal, 16)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(TwinTrailsTheme.tintColor(for: acting), in: RoundedRectangle(cornerRadius: 12))
 
         case .mountainTownKeepWares(_, let drawn, let maxKeep):
-            VStack(alignment: .leading, spacing: 6) {
-                HStack {
+            playerActionBanner(for: acting) {
+                VStack(alignment: .leading, spacing: 8) {
                     Text("\(name) · Drawn Wares — Select up to \(maxKeep) to keep (rest return to bag)")
-                        .font(.subheadline.bold())
+                        .font(.headline)
                         .foregroundStyle(primary)
-                    Spacer()
-                    Button("Confirm (\(selectedDrawnWareIndices.count) Kept)") {
-                        viewModel.perform(.keepDrawnWares(indices: Array(selectedDrawnWareIndices).sorted()))
-                    }
-                    .buttonStyle(.borderedProminent)
-                    .tint(primary)
-                    .controlSize(.small)
-                }
-                HStack(spacing: 8) {
-                    ForEach(Array(drawn.enumerated()), id: \.offset) { idx, ware in
-                        let isSelected = selectedDrawnWareIndices.contains(idx)
-                        Button {
-                            if isSelected {
-                                selectedDrawnWareIndices.remove(idx)
-                            } else if selectedDrawnWareIndices.count < maxKeep {
-                                selectedDrawnWareIndices.insert(idx)
+                        .lineLimit(1)
+                    HStack(spacing: 8) {
+                        ForEach(Array(drawn.enumerated()), id: \.offset) { idx, ware in
+                            let isSelected = selectedDrawnWareIndices.contains(idx)
+                            Button {
+                                if isSelected {
+                                    selectedDrawnWareIndices.remove(idx)
+                                } else if selectedDrawnWareIndices.count < maxKeep {
+                                    selectedDrawnWareIndices.insert(idx)
+                                }
+                            } label: {
+                                HStack(spacing: 6) {
+                                    SVGAssetView(SVGAssetName.ware(ware)).frame(width: 20, height: 20)
+                                    Text(ware.displayName)
+                                }
                             }
-                        } label: {
-                            HStack(spacing: 5) {
-                                SVGAssetView(SVGAssetName.ware(ware)).frame(width: 24, height: 24)
-                                Text(ware.displayName).font(.caption.bold())
-                            }
-                            .padding(.horizontal, 9)
-                            .padding(.vertical, 5)
-                            .background(isSelected ? primary : TwinTrailsTheme.cardSurface, in: RoundedRectangle(cornerRadius: 8))
-                            .foregroundStyle(isSelected ? .white : TwinTrailsTheme.sumiInk)
-                            .overlay(RoundedRectangle(cornerRadius: 8).stroke(primary, lineWidth: isSelected ? 2 : 1))
+                            .buttonStyle(
+                                ActionTrayButtonStyle(
+                                    role: isSelected ? .primary(background: primary) : .secondary(tint: primary)
+                                )
+                            )
                         }
-                        .buttonStyle(.plain)
+                        Spacer(minLength: 8)
+                        Button("Confirm (\(selectedDrawnWareIndices.count) Kept)") {
+                            viewModel.perform(.keepDrawnWares(indices: Array(selectedDrawnWareIndices).sorted()))
+                        }
+                        .buttonStyle(ActionTrayButtonStyle(role: .primary(background: primary)))
                     }
-                    Spacer()
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(TwinTrailsTheme.tintColor(for: acting), in: RoundedRectangle(cornerRadius: 12))
 
         case .coastalTownSellWares(_, let wareType, let pricePerWare, let maxQuantity):
             let clampedQty = max(1, min(selectedSellQuantity, maxQuantity))
             let totalCoins = clampedQty * pricePerWare
-            HStack(spacing: 12) {
-                SVGAssetView(SVGAssetName.ware(wareType)).frame(width: 34, height: 34)
+            playerActionBanner(for: acting) {
+                SVGAssetView(SVGAssetName.ware(wareType)).frame(width: 30, height: 30)
                 VStack(alignment: .leading, spacing: 2) {
                     Text("\(name) · Sell \(wareType.displayName)")
                         .font(.headline)
                         .foregroundStyle(primary)
+                        .lineLimit(1)
                     Text("\(pricePerWare) coins each · select quantity to sell")
-                        .font(.caption)
+                        .font(.subheadline)
                         .foregroundStyle(TwinTrailsTheme.sumiInk)
+                        .lineLimit(1)
                 }
                 if maxQuantity > 1 {
                     Picker("Quantity", selection: $selectedSellQuantity) {
@@ -374,58 +379,89 @@ public struct DiceDraftAndActionView: View {
                         }
                     }
                     .pickerStyle(.segmented)
-                    .frame(width: CGFloat(maxQuantity) * 38)
+                    .frame(width: CGFloat(maxQuantity) * 36)
                 }
-                Spacer()
-                Button("Skip") { viewModel.perform(.skipSpaceAction) }
-                    .buttonStyle(.bordered)
-                Button("Sell \(clampedQty) for \(totalCoins) Coins") {
-                    viewModel.perform(.sellWares(quantity: clampedQty))
+                Spacer(minLength: 8)
+                HStack(spacing: 8) {
+                    Button("Skip") { viewModel.perform(.skipSpaceAction) }
+                        .buttonStyle(ActionTrayButtonStyle(role: .secondary(tint: primary)))
+                    Button("Sell \(clampedQty) for \(totalCoins) Coins") {
+                        viewModel.perform(.sellWares(quantity: clampedQty))
+                    }
+                    .buttonStyle(ActionTrayButtonStyle(role: .primary(background: TwinTrailsTheme.vermilion)))
                 }
-                .buttonStyle(.borderedProminent)
-                .tint(TwinTrailsTheme.vermilion)
             }
-            .padding(.horizontal, 16)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(TwinTrailsTheme.tintColor(for: acting), in: RoundedRectangle(cornerRadius: 12))
 
         case .artistActionChoice(_, let visitedPath, let paintFlipCount):
             let maxGifts = MovementCalculator.maxArtistGiftCount(for: acting, visitedPath: visitedPath, state: state)
-            VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    Text("\(name) · Artist Action — Choose Paint OR Gift")
-                        .font(.subheadline.bold())
-                        .foregroundStyle(primary)
-                    Spacer()
-                    Button("Skip") { viewModel.perform(.skipSpaceAction) }
-                        .buttonStyle(.bordered)
-                        .controlSize(.small)
+            let subtitle: String = {
+                if paintFlipCount > 0 && maxGifts > 0 {
+                    return "Choose Paint or Gift, or skip this space."
+                } else if paintFlipCount > 0 {
+                    return "Paint to flip tiles face up, or skip."
+                } else if maxGifts > 0 {
+                    return "Gift a matching painting, or skip."
                 }
-                HStack(spacing: 8) {
-                    if paintFlipCount > 0 {
-                        Button("Paint (Flip \(paintFlipCount) Tile\(paintFlipCount == 1 ? "" : "s"))") {
-                            viewModel.perform(.artistPaint)
-                        }
-                        .buttonStyle(.borderedProminent)
-                        .tint(primary)
-                    }
-                    if maxGifts > 0 {
-                        ForEach(1...maxGifts, id: \.self) { count in
-                            Button("Gift \(count) Painting\(count == 1 ? "" : "s")") {
-                                viewModel.perform(.artistGift(count: count))
-                            }
-                            .buttonStyle(.borderedProminent)
-                            .tint(TwinTrailsTheme.gold)
+                return "No Artist actions available on this space."
+            }()
+
+            if maxGifts <= 1 {
+                playerActionBanner(for: acting) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("\(name) · Artist Action")
+                            .font(.headline)
+                            .foregroundStyle(primary)
+                            .lineLimit(1)
+                        Text(subtitle)
+                            .font(.subheadline)
                             .foregroundStyle(TwinTrailsTheme.sumiInk)
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: 8)
+                    HStack(spacing: 8) {
+                        Button("Skip") { viewModel.perform(.skipSpaceAction) }
+                            .buttonStyle(ActionTrayButtonStyle(role: .secondary(tint: primary)))
+                        if paintFlipCount > 0 {
+                            Button("Paint (Flip \(paintFlipCount) Tile\(paintFlipCount == 1 ? "" : "s"))") {
+                                viewModel.perform(.artistPaint)
+                            }
+                            .buttonStyle(ActionTrayButtonStyle(role: .primary(background: primary)))
+                        }
+                        if maxGifts == 1 {
+                            Button("Gift 1 Painting") {
+                                viewModel.perform(.artistGift(count: 1))
+                            }
+                            .buttonStyle(ActionTrayButtonStyle(role: .primary(background: TwinTrailsTheme.gold, foreground: TwinTrailsTheme.sumiInk)))
                         }
                     }
-                    Spacer()
+                }
+            } else {
+                playerActionBanner(for: acting) {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text("\(name) · Artist Action — Choose Paint OR Gift")
+                            .font(.headline)
+                            .foregroundStyle(primary)
+                            .lineLimit(1)
+                        HStack(spacing: 8) {
+                            if paintFlipCount > 0 {
+                                Button("Paint (Flip \(paintFlipCount) Tile\(paintFlipCount == 1 ? "" : "s"))") {
+                                    viewModel.perform(.artistPaint)
+                                }
+                                .buttonStyle(ActionTrayButtonStyle(role: .primary(background: primary)))
+                            }
+                            ForEach(1...maxGifts, id: \.self) { count in
+                                Button("Gift \(count) Painting\(count == 1 ? "" : "s")") {
+                                    viewModel.perform(.artistGift(count: count))
+                                }
+                                .buttonStyle(ActionTrayButtonStyle(role: .primary(background: TwinTrailsTheme.gold, foreground: TwinTrailsTheme.sumiInk)))
+                            }
+                            Spacer(minLength: 8)
+                            Button("Skip") { viewModel.perform(.skipSpaceAction) }
+                                .buttonStyle(ActionTrayButtonStyle(role: .secondary(tint: primary)))
+                        }
+                    }
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(TwinTrailsTheme.tintColor(for: acting), in: RoundedRectangle(cornerRadius: 12))
         }
     }
 
@@ -640,5 +676,57 @@ public struct DiceDraftAndActionView: View {
             .padding(.vertical, 4)
             .background(active ? c : c.opacity(0.14), in: Capsule())
             .foregroundStyle(active ? .white : c)
+    }
+}
+
+// MARK: - Unified Action Tray Button Style
+
+private struct ActionTrayButtonStyle: ButtonStyle {
+    enum Role {
+        case primary(background: Color, foreground: Color = .white)
+        case secondary(tint: Color)
+    }
+
+    let role: Role
+
+    func makeBody(configuration: Configuration) -> some View {
+        let backgroundColor: Color
+        let foregroundColor: Color
+        let borderColor: Color
+        let borderWidth: CGFloat
+
+        switch role {
+        case .primary(let bg, let fg):
+            backgroundColor = bg
+            foregroundColor = fg
+            borderColor = bg.opacity(0.25)
+            borderWidth = 1
+        case .secondary(let tint):
+            backgroundColor = TwinTrailsTheme.cardSurface
+            foregroundColor = TwinTrailsTheme.sumiInk
+            borderColor = tint.opacity(0.42)
+            borderWidth = 1.2
+        }
+
+        return configuration.label
+            .font(.system(size: 13, weight: .semibold))
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
+            .foregroundStyle(foregroundColor)
+            .padding(.horizontal, 12)
+            .frame(height: 34)
+            .background(
+                RoundedRectangle(cornerRadius: 8)
+                    .fill(backgroundColor)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 8)
+                    .stroke(borderColor, lineWidth: borderWidth)
+            )
+            .shadow(color: Color.black.opacity(configuration.isPressed ? 0.03 : 0.08), radius: 2, y: 1)
+            .opacity(configuration.isPressed ? 0.82 : 1.0)
+            .scaleEffect(configuration.isPressed ? 0.98 : 1.0)
+            .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+            .contentShape(RoundedRectangle(cornerRadius: 8))
     }
 }

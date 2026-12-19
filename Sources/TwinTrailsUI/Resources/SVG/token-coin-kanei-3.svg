@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="coinRim3" x1="15%" y1="8%" x2="85%" y2="92%">
+      <stop offset="0%" stop-color="#B09C67" />
+      <stop offset="50%" stop-color="#7F7046" />
+      <stop offset="100%" stop-color="#4A4228" />
+    </linearGradient>
+    <linearGradient id="coinField3" x1="10%" y1="15%" x2="90%" y2="85%">
+      <stop offset="0%" stop-color="#535139" />
+      <stop offset="55%" stop-color="#3E3E2A" />
+      <stop offset="100%" stop-color="#2D2D1E" />
+    </linearGradient>
+  </defs>
+  <!-- Darker aged verdigris-patina Kan'ei obverse with square cutout -->
+  <path d="M 32 3 A 29 29 0 1 1 32 61 A 29 29 0 1 1 32 3 Z M 25.5 25.5 L 25.5 38.5 L 38.5 38.5 L 38.5 25.5 Z" fill="url(#coinRim3)" />
+  <path d="M 32 9 A 23 23 0 1 1 32 55 A 23 23 0 1 1 32 9 Z M 23 23 L 23 41 L 41 41 L 41 23 Z" fill="url(#coinField3)" />
+  <!-- Subtle aged patina highlights -->
+  <path d="M 14 43 A 21 21 0 0 1 16 19" fill="none" stroke="#6F8064" stroke-width="1.8" stroke-linecap="round" stroke-opacity="0.38" />
+  <path d="M 12 20 A 25 25 0 0 1 44 8.5" fill="none" stroke="#CFC08D" stroke-width="1.5" stroke-linecap="round" stroke-opacity="0.55" />
+  <circle cx="32" cy="32" r="29" fill="none" stroke="#262214" stroke-width="1.8" />
+  <circle cx="32" cy="32" r="23" fill="none" stroke="#2D2918" stroke-width="1.1" stroke-opacity="0.7" />
+  <!-- Raised square collar -->
+  <rect x="23.5" y="23.5" width="17" height="17" rx="1.1" fill="none" stroke="#A69562" stroke-width="2.1" />
+  <rect x="25.5" y="25.5" width="13" height="13" rx="0.7" fill="none" stroke="#262214" stroke-width="1.4" />
+  <!-- Embossed Kan'ei Tsuho characters -->
+  <text x="32.5" y="20.1" font-size="10.2" font-weight="bold" text-anchor="middle" fill="#1F1D11">寛</text>
+  <text x="32" y="19.5" font-size="10.2" font-weight="bold" text-anchor="middle" fill="#C4B582">寛</text>
+  <text x="32.5" y="52.5" font-size="10.2" font-weight="bold" text-anchor="middle" fill="#1F1D11">永</text>
+  <text x="32" y="51.9" font-size="10.2" font-weight="bold" text-anchor="middle" fill="#C4B582">永</text>
+  <text x="48.5" y="36.0" font-size="9.8" font-weight="bold" text-anchor="middle" fill="#1F1D11">通</text>
+  <text x="48" y="35.4" font-size="9.8" font-weight="bold" text-anchor="middle" fill="#C4B582">通</text>
+  <text x="16.5" y="36.0" font-size="9.8" font-weight="bold" text-anchor="middle" fill="#1F1D11">寳</text>
+  <text x="16" y="35.4" font-size="9.8" font-weight="bold" text-anchor="middle" fill="#C4B582">寳</text>
+</svg>

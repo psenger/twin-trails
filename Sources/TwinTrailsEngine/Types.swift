@@ -302,9 +302,42 @@ public struct FinalScoreSummary: Codable, Equatable, Hashable, Sendable {
     }
 }
 
+public enum PlayerAvatar: String, Codable, CaseIterable, Equatable, Hashable, Sendable, Identifiable {
+    case ronin = "ronin"
+    case samurai = "samurai"
+    case shinobi = "shinobi"
+    case maiko = "maiko"
+    case kitsune = "kitsune"
+    case zenMonk = "zen-monk"
+    case tengu = "tengu"
+    case onnaMusha = "onna-musha"
+
+    public var id: String { rawValue }
+
+    public var displayName: String {
+        switch self {
+        case .ronin: return "Rōnin"
+        case .samurai: return "Samurai"
+        case .shinobi: return "Shinobi"
+        case .maiko: return "Maiko"
+        case .kitsune: return "Kitsune"
+        case .zenMonk: return "Zen Monk"
+        case .tengu: return "Tengu"
+        case .onnaMusha: return "Onna-musha"
+        }
+    }
+
+    public static func randomDistinctPair() -> (purple: PlayerAvatar, green: PlayerAvatar) {
+        let shuffled = allCases.shuffled()
+        return (shuffled[0], shuffled[1])
+    }
+}
+
 public struct MatchConfiguration: Codable, Equatable, Hashable, Sendable {
     public var purpleName: String
     public var greenName: String
+    public var purpleAvatar: PlayerAvatar
+    public var greenAvatar: PlayerAvatar
     public var compassPlayer: PlayerColor
     public var waveTileMode: WaveTileMode
     public var seed: UInt64?
@@ -312,21 +345,53 @@ public struct MatchConfiguration: Codable, Equatable, Hashable, Sendable {
     public init(
         purpleName: String = "Purple",
         greenName: String = "Green",
+        purpleAvatar: PlayerAvatar = .ronin,
+        greenAvatar: PlayerAvatar = .samurai,
         compassPlayer: PlayerColor = .purple,
         waveTileMode: WaveTileMode = .random,
         seed: UInt64? = nil
     ) {
         self.purpleName = purpleName
         self.greenName = greenName
+        self.purpleAvatar = purpleAvatar
+        self.greenAvatar = greenAvatar
         self.compassPlayer = compassPlayer
         self.waveTileMode = waveTileMode
         self.seed = seed
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case purpleName
+        case greenName
+        case purpleAvatar
+        case greenAvatar
+        case compassPlayer
+        case waveTileMode
+        case seed
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.purpleName = try container.decode(String.self, forKey: .purpleName)
+        self.greenName = try container.decode(String.self, forKey: .greenName)
+        self.purpleAvatar = try container.decodeIfPresent(PlayerAvatar.self, forKey: .purpleAvatar) ?? .ronin
+        self.greenAvatar = try container.decodeIfPresent(PlayerAvatar.self, forKey: .greenAvatar) ?? .samurai
+        self.compassPlayer = try container.decode(PlayerColor.self, forKey: .compassPlayer)
+        self.waveTileMode = try container.decode(WaveTileMode.self, forKey: .waveTileMode)
+        self.seed = try container.decodeIfPresent(UInt64.self, forKey: .seed)
     }
 
     public func name(for color: PlayerColor) -> String {
         switch color {
         case .purple: return purpleName.isEmpty ? "Purple" : purpleName
         case .green: return greenName.isEmpty ? "Green" : greenName
+        }
+    }
+
+    public func avatar(for color: PlayerColor) -> PlayerAvatar {
+        switch color {
+        case .purple: return purpleAvatar
+        case .green: return greenAvatar
         }
     }
 }

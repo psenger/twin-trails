@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <defs>
+    <linearGradient id="bg_samurai_green" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E4F4EC" />
+      <stop offset="100%" stop-color="#C5E6D5" />
+    </linearGradient>
+    <linearGradient id="gold_samurai_green" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FCE58E" />
+      <stop offset="55%" stop-color="#E8B949" />
+      <stop offset="100%" stop-color="#9A6B12" />
+    </linearGradient>
+    <linearGradient id="straw_samurai_green" x1="10%" y1="0%" x2="90%" y2="100%">
+      <stop offset="0%" stop-color="#F7DC8C" />
+      <stop offset="55%" stop-color="#D7A747" />
+      <stop offset="100%" stop-color="#9A6B20" />
+    </linearGradient>
+    <linearGradient id="cloth_samurai_green" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#58AD84" />
+      <stop offset="55%" stop-color="#267854" />
+      <stop offset="100%" stop-color="#144A32" />
+    </linearGradient>
+    <linearGradient id="tengu_samurai_green" x1="15%" y1="10%" x2="85%" y2="90%">
+      <stop offset="0%" stop-color="#E86246" />
+      <stop offset="55%" stop-color="#C83E26" />
+      <stop offset="100%" stop-color="#8A2212" />
+    </linearGradient>
+  </defs>
+  <circle cx="48" cy="48" r="44" fill="url(#bg_samurai_green)" stroke="#144A32" stroke-width="3.2" />
+  <circle cx="48" cy="48" r="39.5" fill="none" stroke="#267854" stroke-width="1.2" stroke-opacity="0.35" />
+  <path d="M 15 80 Q 21 61 48 61 Q 75 61 81 80 Q 67 90 48 90 Q 29 90 15 80 Z" fill="url(#cloth_samurai_green)" stroke="#1C2E26" stroke-width="2.4" stroke-linejoin="round" />
+  <path d="M 21 73 Q 48 68 75 73 M 24 80 Q 48 76 72 80" fill="none" stroke="url(#gold_samurai_green)" stroke-width="2.0" stroke-linecap="round" />
+  <path d="M 22 48 L 28 65 L 68 65 L 74 48 Z" fill="#144A32" stroke="#1C2E26" stroke-width="2.2" stroke-linejoin="round" />
+  <path d="M 24 55 L 72 55 M 26 60 L 70 60" stroke="#E8B949" stroke-width="1.5" />
+  <circle cx="48" cy="48" r="14.5" fill="#F5DAC0" stroke="#1C2E26" stroke-width="2.1" />
+  <path d="M 34 50 Q 48 54 62 50 Q 60 63 48 63 Q 36 63 34 50 Z" fill="#1C2E26" stroke="#1C2E26" stroke-width="1.8" />
+  <path d="M 41 55 Q 48 58 55 55 M 43 59 Q 48 61 53 59" fill="none" stroke="#D45238" stroke-width="1.5" stroke-linecap="round" />
+  <path d="M 38.5 44.5 L 45 46.5 M 57.5 44.5 L 51 46.5" stroke="#1C2E26" stroke-width="2.2" stroke-linecap="round" />
+  <circle cx="42.5" cy="47.8" r="1.7" fill="#1C2E26" />
+  <circle cx="53.5" cy="47.8" r="1.7" fill="#1C2E26" />
+  <path d="M 27 42 Q 28 22 48 21 Q 68 22 69 42 Q 48 46 27 42 Z" fill="url(#cloth_samurai_green)" stroke="#1C2E26" stroke-width="2.4" stroke-linejoin="round" />
+  <path d="M 38 23 Q 37 33 36 42 M 48 21 L 48 43 M 58 23 Q 59 33 60 42" fill="none" stroke="#144A32" stroke-width="1.5" />
+  <path d="M 28 41 Q 48 46 68 41" fill="none" stroke="url(#gold_samurai_green)" stroke-width="3.0" stroke-linecap="round" />
+  <path d="M 48 33 C 38 30 27 21 25 11 C 32 18 40 23 48 25 C 56 23 64 18 71 11 C 69 21 58 30 48 33 Z" fill="url(#gold_samurai_green)" stroke="#1C2E26" stroke-width="2.0" stroke-linejoin="round" />
+  <circle cx="48" cy="28" r="5" fill="#D45238" stroke="#1C2E26" stroke-width="1.6" />
+  <circle cx="48" cy="28" r="2" fill="#FFF3BD" />
+</svg>

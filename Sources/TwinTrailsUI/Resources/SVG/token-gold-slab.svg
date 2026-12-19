@@ -1,13 +1,25 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 52">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 56">
   <defs>
-    <linearGradient id="goldBar" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#FCE286" />
-      <stop offset="50%" stop-color="#E5B437" />
-      <stop offset="100%" stop-color="#B8811A" />
+    <linearGradient id="goldBar" x1="8%" y1="5%" x2="92%" y2="95%">
+      <stop offset="0%" stop-color="#FFF0A6" />
+      <stop offset="45%" stop-color="#E5B130" />
+      <stop offset="100%" stop-color="#9A660E" />
+    </linearGradient>
+    <linearGradient id="goldBarField" x1="12%" y1="10%" x2="88%" y2="90%">
+      <stop offset="0%" stop-color="#D9A126" />
+      <stop offset="55%" stop-color="#B57E16" />
+      <stop offset="100%" stop-color="#83550B" />
     </linearGradient>
   </defs>
-  <rect x="4" y="6" width="72" height="40" rx="12" fill="url(#goldBar)" stroke="#754E0C" stroke-width="2.8" />
-  <rect x="11" y="12" width="58" height="28" rx="7" fill="none" stroke="#FFF4C2" stroke-width="1.6" />
-  <line x1="20" y1="26" x2="60" y2="26" stroke="#8C6014" stroke-width="1.6" stroke-opacity="0.65" />
-  <circle cx="40" cy="26" r="5" fill="#FFF3BD" stroke="#754E0C" stroke-width="1.5" />
+  <path d="M 48 4 A 44 24 0 1 1 48 52 A 44 24 0 1 1 48 4 Z M 42 22 L 42 34 L 54 34 L 54 22 Z" fill="url(#goldBar)" />
+  <path d="M 48 9.5 A 38 18.5 0 1 1 48 46.5 A 38 18.5 0 1 1 48 9.5 Z M 39.5 19.5 L 39.5 36.5 L 56.5 36.5 L 56.5 19.5 Z" fill="url(#goldBarField)" />
+  <path d="M 19 14 Q 32 9 48 9" fill="none" stroke="#FFEBA0" stroke-width="1.6" stroke-linecap="round" stroke-opacity="0.55" />
+  <ellipse cx="48" cy="28" rx="44" ry="24" fill="none" stroke="#5E3B06" stroke-width="2.0" />
+  <ellipse cx="48" cy="28" rx="38" ry="18.5" fill="none" stroke="#7A4F0B" stroke-width="1.1" stroke-opacity="0.75" />
+  <rect x="40" y="20" width="16" height="16" rx="1.3" fill="none" stroke="#F4CB59" stroke-width="2.4" />
+  <rect x="42" y="22" width="12" height="12" rx="0.8" fill="none" stroke="#5E3B06" stroke-width="1.5" />
+  <text x="27.5" y="32.6" font-size="11.5" font-weight="bold" text-anchor="middle" fill="#593706">天保</text>
+  <text x="27" y="32.0" font-size="11.5" font-weight="bold" text-anchor="middle" fill="#FFE68B">天保</text>
+  <text x="69.5" y="32.6" font-size="11.5" font-weight="bold" text-anchor="middle" fill="#593706">通寳</text>
+  <text x="69" y="32.0" font-size="11.5" font-weight="bold" text-anchor="middle" fill="#FFE68B">通寳</text>
 </svg>

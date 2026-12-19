@@ -259,8 +259,8 @@ public struct EndgameSummaryView: View {
             VStack(spacing: 18) {
                 VStack(spacing: 6) {
                     if let winner = summary.winner {
-                        SVGAssetView(SVGAssetName.meeple(color: winner, character: .pilgrim))
-                            .frame(width: 58, height: 58)
+                        SVGAssetView(SVGAssetName.playerAvatar(for: winner, avatar: state.configuration.avatar(for: winner)))
+                            .frame(width: 64, height: 64)
                         Text("\(state.configuration.name(for: winner)) Wins!")
                             .font(.system(size: 30, weight: .bold, design: .serif))
                             .foregroundStyle(TwinTrailsTheme.primaryColor(for: winner))

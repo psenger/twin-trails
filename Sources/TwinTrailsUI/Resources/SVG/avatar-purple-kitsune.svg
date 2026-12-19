@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+  <defs>
+    <linearGradient id="bg_kitsune_purple" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F1E9FC" />
+      <stop offset="100%" stop-color="#DDD0F5" />
+    </linearGradient>
+    <linearGradient id="gold_kitsune_purple" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FCE58E" />
+      <stop offset="55%" stop-color="#E8B949" />
+      <stop offset="100%" stop-color="#9A6B12" />
+    </linearGradient>
+    <linearGradient id="straw_kitsune_purple" x1="10%" y1="0%" x2="90%" y2="100%">
+      <stop offset="0%" stop-color="#F7DC8C" />
+      <stop offset="55%" stop-color="#D7A747" />
+      <stop offset="100%" stop-color="#9A6B20" />
+    </linearGradient>
+    <linearGradient id="cloth_kitsune_purple" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#9C78D4" />
+      <stop offset="55%" stop-color="#66409E" />
+      <stop offset="100%" stop-color="#3F216B" />
+    </linearGradient>
+    <linearGradient id="tengu_kitsune_purple" x1="15%" y1="10%" x2="85%" y2="90%">
+      <stop offset="0%" stop-color="#E86246" />
+      <stop offset="55%" stop-color="#C83E26" />
+      <stop offset="100%" stop-color="#8A2212" />
+    </linearGradient>
+  </defs>
+  <circle cx="48" cy="48" r="44" fill="url(#bg_kitsune_purple)" stroke="#3F216B" stroke-width="3.2" />
+  <circle cx="48" cy="48" r="39.5" fill="none" stroke="#66409E" stroke-width="1.2" stroke-opacity="0.35" />
+  <path d="M 16 80 Q 22 61 48 61 Q 74 61 80 80 Q 66 90 48 90 Q 30 90 16 80 Z" fill="url(#cloth_kitsune_purple)" stroke="#2A2038" stroke-width="2.4" stroke-linejoin="round" />
+  <path d="M 35 62 L 48 77 L 61 62" fill="#FFF7E8" stroke="#2A2038" stroke-width="1.9" stroke-linejoin="round" />
+  <path d="M 34 64 Q 48 71 62 64" fill="none" stroke="#D45238" stroke-width="3.2" stroke-linecap="round" />
+  <circle cx="48" cy="70" r="5.2" fill="url(#gold_kitsune_purple)" stroke="#2A2038" stroke-width="1.8" />
+  <line x1="44.5" y1="71" x2="51.5" y2="71" stroke="#2A2038" stroke-width="1.5" stroke-linecap="round" />
+  <path d="M 29 37 L 23 13 L 43 26 Z" fill="#FFF9EE" stroke="#2A2038" stroke-width="2.4" stroke-linejoin="round" />
+  <path d="M 30 33 L 26.5 19 L 39 27 Z" fill="#D45238" />
+  <path d="M 67 37 L 73 13 L 53 26 Z" fill="#FFF9EE" stroke="#2A2038" stroke-width="2.4" stroke-linejoin="round" />
+  <path d="M 66 33 L 69.5 19 L 57 27 Z" fill="#D45238" />
+  <path d="M 27 36 C 27 25 36 22 48 22 C 60 22 69 25 69 36 C 69 49 58 60 48 64 C 38 60 27 49 27 36 Z" fill="#FFF9EE" stroke="#2A2038" stroke-width="2.4" stroke-linejoin="round" />
+  <path d="M 48 25 L 51 31 L 48 35 L 45 31 Z" fill="#D45238" />
+  <path d="M 31 45 Q 35 48 39 47 M 33 50 Q 37 52 40 51" fill="none" stroke="#D45238" stroke-width="2.0" stroke-linecap="round" />
+  <path d="M 65 45 Q 61 48 57 47 M 63 50 Q 59 52 56 51" fill="none" stroke="#D45238" stroke-width="2.0" stroke-linecap="round" />
+  <path d="M 34 39 Q 40 35 44 41 Q 39 42 34 39 Z" fill="#2A2038" />
+  <path d="M 62 39 Q 56 35 52 41 Q 57 42 62 39 Z" fill="#2A2038" />
+  <path d="M 33 37 Q 40 33 45 38 M 63 37 Q 56 33 51 38" fill="none" stroke="#D45238" stroke-width="1.6" stroke-linecap="round" />
+  <polygon points="48,51 45,48 51,48" fill="#2A2038" />
+  <path d="M 41 55 Q 45 58 48 54 Q 51 58 55 55" fill="none" stroke="#2A2038" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" />
+</svg>
