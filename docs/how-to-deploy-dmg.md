@@ -1,67 +1,167 @@
-# Publish Twin Trails for macOS
+# Release & Publish Twin Trails for macOS
 
-This guide produces `TwinTrails-<version>.dmg` for macOS 14 or later on Apple silicon and Intel Macs. Publish the signed and notarized disk image on [Twin Trails Releases](https://github.com/psenger/twin-trails/releases).
+This runbook covers every step to bump SemVer versions, update `CHANGELOG.md`, build a universal (`arm64` + `x86_64`) `Twin Trails.app`, sign it with Developer ID and Hardened Runtime, notarize and staple `TwinTrails-<version>.dmg` with Apple, tag `v<version>`, and publish the DMG artifact on [Twin Trails Releases](https://github.com/psenger/twin-trails/releases).
 
-Use a Mac with Xcode / Swift 6 toolchain, an Apple Developer Program team, and GitHub CLI (`gh`) signed in to an account that can publish releases in `psenger/twin-trails`.
+## Requirements
 
-`make dmg` creates a local universal test image at `build/TwinTrails-<version>.dmg` with an ad hoc signed app. The release targets build the signed, notarized distribution image in `build/distribution/v<version>/<commit>/` and attach it to GitHub Releases.
+- A Mac running macOS 14+ with Xcode and the Swift 6 toolchain
+- An Apple Developer Program team with a **Developer ID Application** certificate
+- GitHub CLI (`gh`) signed in to an account with write access to `psenger/twin-trails`
 
-## 1. Create the signing certificate
+---
 
-Check that **Developer ID Application** is available for your Apple Developer Program team. The identity appears when Keychain has the certificate and its private key:
+## One-Time Mac Setup
+
+Do steps 1–3 once on the Mac that builds and submits releases.
+
+### 1. Verify your Developer ID signing certificate
+
+Confirm a **Developer ID Application** identity is in your Keychain:
 
 ```bash
 security find-identity -v -p codesigning
 ```
 
-If you need a certificate, sign in to Xcode as the team's Account Holder. In **Settings → Accounts**, select the team, open **Manage Certificates**, click **+**, and select **Developer ID Application**. When several Developer ID identities are installed, pass the intended 40-character SHA-1 fingerprint with `SIGNING_IDENTITY=<fingerprint>`.
+Look for a line like `"Developer ID Application: Your Name (YOUR_TEAM_ID)"`. If you need to create one, open **Xcode -> Settings -> Accounts**, select your team, open **Manage Certificates**, click **+**, and choose **Developer ID Application**. If more than one Developer ID identity is installed, pass the intended 40-character SHA-1 fingerprint via `SIGNING_IDENTITY=<fingerprint>`.
 
-## 2. Store the notarization credentials
+### 2. Store the Apple notarization Keychain profile
 
-Set up the `twintrails-notary` Keychain profile once on the Mac that submits builds. Use the Team ID for the same Apple Developer Program team as your signing identity:
+Generate a 16-character **app-specific password** at `https://account.apple.com` (**Sign-In and Security -> App-Specific Passwords**). Apple rejects regular Apple Account passwords for notarization.
+
+Store the credentials under the default `twin-trails` Keychain profile (using the Apple ID and Team ID that own your Developer ID certificate):
 
 ```bash
-xcrun notarytool store-credentials "twintrails-notary" \
-  --apple-id "you@example.com" \
+xcrun notarytool store-credentials "twin-trails" \
+  --apple-id "YOUR_APPLE_ID" \
   --team-id "YOUR_TEAM_ID"
 ```
 
-Enter an app-specific password from your Apple Account at the secure prompt. `notarytool` stores the credentials in Keychain.
-
-## 3. Prepare a version
-
-Add player-facing changes under `## [Unreleased]` in [CHANGELOG.md](../CHANGELOG.md). When ready to cut a release, run:
+Verify the stored profile works:
 
 ```bash
-make release-prepare RELEASE_VERSION=0.2.0
-make test
+xcrun notarytool history --keychain-profile "twin-trails"
 ```
 
-This updates [VERSION](../VERSION) and moves the `[Unreleased]` notes into `## [0.2.0]` in `CHANGELOG.md`. Review, commit, and push to `origin/main` before publishing.
+(If you use a different profile name or Keychain file, pass `NOTARY_PROFILE=<name>` or `NOTARY_KEYCHAIN=<path>` to any `make release*` target.)
 
-## 4. Build, sign, notarize, and publish the DMG
-
-Sign in with `gh auth login` if needed, then run the target for the outcome you want:
-
-| Command | Result |
-| --- | --- |
-| `make dmg` | Build a local universal (`arm64` + `x86_64`) ad-hoc signed DMG at `build/TwinTrails-<version>.dmg`. |
-| `make release-dmg` | Build a clean universal app from `origin/main`, Developer ID sign with Hardened Runtime, create & sign the DMG, notarize with Apple, staple, and verify with `codesign`, `stapler`, and `spctl`. |
-| `make release-draft` | Build and verify the signed/notarized DMG, then attach it to a GitHub release draft with notes from `CHANGELOG.md`. |
-| `make release` | Verify the draft download byte-for-byte, publish the release and `v<version>` tag, and re-verify the published DMG. |
+### 3. Verify GitHub CLI authentication
 
 ```bash
+gh auth status
+```
+
+If not signed in, run `gh auth login`.
+
+---
+
+## Cutting a New Release (Repeatable Steps)
+
+### Step 1. Sync `main` and create a release branch
+
+Because `main` is branch-protected via pull requests, prepare every release on a short-lived branch:
+
+```bash
+git checkout main
+git pull --ff-only --prune origin main
+git checkout -b release/v0.2.1   # use your target version
+```
+
+### Step 2. Bump SemVer, sync code versions, and update `CHANGELOG.md`
+
+Optional: add curated player-facing bullet points under `## [Unreleased]` in [CHANGELOG.md](../CHANGELOG.md). If `## [Unreleased]` is empty, `make release-prepare` automatically generates bullet entries from `git log` commits since the last `v*` tag.
+
+Run `make release-prepare` with either a SemVer bump keyword (`patch`, `minor`, `major`) or an explicit version (`x.y.z`):
+
+```bash
+# Automatic SemVer bump from current VERSION:
+make release-prepare RELEASE_BUMP=patch   # e.g. 0.2.0 -> 0.2.1
+make release-prepare RELEASE_BUMP=minor   # e.g. 0.2.0 -> 0.3.0
+make release-prepare RELEASE_BUMP=major   # e.g. 0.2.0 -> 1.0.0
+
+# Or set an explicit SemVer version:
+make release-prepare RELEASE_VERSION=0.2.1
+```
+
+This single command atomically updates all versioned files:
+1. [VERSION](../VERSION) (read by `Makefile`, `scripts/bundle-app.sh` for `CFBundleShortVersionString`, and `scripts/release-mac.sh` for the `v<version>` tag and DMG filename).
+2. [Sources/TwinTrailsEngine/TwinTrailsEngine.swift](../Sources/TwinTrailsEngine/TwinTrailsEngine.swift) (`TwinTrailsEngineInfo.version`).
+3. [Sources/TwinTrailsAI/TwinTrailsAI.swift](../Sources/TwinTrailsAI/TwinTrailsAI.swift) (`TwinTrailsAIModule.version`).
+4. [CHANGELOG.md](../CHANGELOG.md) (moves `## [Unreleased]` notes — or auto-generated `git log` bullets — under `## [<version>]`).
+
+### Step 3. Run verification checks
+
+```bash
+make test
+make headless-test
+```
+
+If you changed the AI model or weights in this release, also run `make benchmark-ai` and update [docs/ai-benchmarks.md](ai-benchmarks.md).
+
+### Step 4. Commit, open a PR, and merge into `main`
+
+Review `git diff` (especially the new section in `CHANGELOG.md`), then open and merge the PR:
+
+```bash
+git add VERSION CHANGELOG.md Sources/TwinTrailsEngine/TwinTrailsEngine.swift Sources/TwinTrailsAI/TwinTrailsAI.swift
+git commit -m "Prepare release $(cat VERSION)"
+git push -u origin HEAD
+gh pr create --base main --title "Prepare release $(cat VERSION)" --body "Bump version and update CHANGELOG.md for release."
+```
+
+Merge the PR on GitHub, then sync local `main`:
+
+```bash
+git checkout main
+git pull --ff-only --prune origin main
+```
+
+### Step 5. Build, sign, notarize, tag, and publish the DMG
+
+`scripts/release-mac.sh` always builds cleanly from `origin/main` via `git archive` so no uncommitted local files can leak into a release.
+
+| Command | What it does |
+| --- | --- |
+| `make dmg` | Local universal (`arm64` + `x86_64`) ad-hoc signed test DMG at `build/TwinTrails-<version>.dmg` (no notarization, no GitHub upload). |
+| `make release-dmg` | Builds clean universal app from `origin/main`, signs with Developer ID + Hardened Runtime, creates and signs `TwinTrails-<version>.dmg`, submits to Apple notarization, staples the ticket, and verifies with `codesign`, `stapler`, and `spctl`. |
+| `make release-draft` | Runs `release-dmg`, creates a GitHub draft release for `v<version>` using notes from `CHANGELOG.md`, uploads `TwinTrails-<version>.dmg`, downloads it back, and verifies byte-for-byte + Gatekeeper acceptance. |
+| `make release` | Reuses the verified draft and DMG, publishes the GitHub release and creates the `v<version>` git tag on GitHub, and re-verifies the published download. |
+
+Recommended two-step publish flow:
+
+```bash
+# 1. Build, sign, notarize, verify, and upload as a GitHub Draft Release:
+make release-draft
+
+# 2. Inspect the draft release on GitHub, then publish + create the v<version> tag:
 make release
 ```
 
-A retry reuses a matching signed DMG and its saved Apple submission ID in `build/distribution/v<version>/<commit>/notary-submission.plist`. If Apple is still processing the image when the wait times out, rerun the same target. A rejected submission writes `notary-log.json` beside the DMG.
+(You can also run `make release` directly to do both in one step.)
 
-If your notarization profile is stored in a specific Keychain or under a different profile name, pass `NOTARY_KEYCHAIN` or `NOTARY_PROFILE`:
+Artifacts are written to:
+`build/distribution/v<version>/<commit>/TwinTrails-<version>.dmg`
 
-```bash
-make release NOTARY_KEYCHAIN="$HOME/Library/Keychains/login.keychain-db"
-```
+---
 
-## 5. Verify the published download
+## Retries, Updating a Draft, and Troubleshooting
 
-Download the DMG from the published release in a browser. Open it, drag **Twin Trails** to **Applications**, and launch it. Confirm Gatekeeper allows it to open cleanly and **About Twin Trails** shows the release version.
+- **Apple notarization timeout or retry**: `scripts/release-mac.sh` saves the Apple submission ID in `build/distribution/v<version>/<commit>/notary-submission.plist`. Rerunning `make release-draft` or `make release` reuses the existing signed DMG and submission ID without rebuilding.
+- **Rejected notarization**: If Apple rejects a build, the script writes Apple's diagnostic report to `build/distribution/v<version>/<commit>/notary-log.json`.
+- **Replacing a stale draft after merging newer commits to `main`**: If you created a draft release for `v<version>` from an older commit and then merged another PR into `main`, delete the old draft first, then rerun `make release-draft` or `make release`:
+  ```bash
+  gh release list --repo psenger/twin-trails
+  gh release delete v0.2.0 --repo psenger/twin-trails --yes
+  make release
+  ```
+- **Local smoke test of a signed + notarized DMG before merging to `main`**:
+  ```bash
+  make release-dmg RELEASE_REF=HEAD
+  ```
+
+---
+
+## Step 6. Verify the Published Download
+
+1. Download `TwinTrails-<version>.dmg` from the published GitHub release in a web browser (so macOS adds the quarantine flag, matching a real user download).
+2. Double-click the DMG, drag **Twin Trails.app** into **Applications**, and launch it.
+3. Confirm Gatekeeper opens the app cleanly with zero warnings, **About Twin Trails** shows `<version>`, Spotlight finds **Twin Trails** under **Board Games**, and solo AI gameplay works.
