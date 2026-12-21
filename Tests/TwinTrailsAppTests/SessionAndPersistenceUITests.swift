@@ -156,6 +156,74 @@ struct SessionAndPersistenceUITests {
         }
     }
 
+    @Test @MainActor func soundEffectsAndAmbienceToggleIndependentlyWithLegacyMigration() throws {
+        // 1. Independent runtime gating on GameSessionViewModel + NoOpSoundEngine
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("twintrails-audio-\(UUID().uuidString)")
+        let store = SaveStore(directory: dir)
+        let sound = NoOpSoundEngine()
+        let vm = GameSessionViewModel(saveStore: store, soundEngine: sound)
+
+        #expect(vm.isSoundEffectsEnabled)
+        #expect(vm.isAmbienceEnabled)
+        #expect(!vm.isAllAudioMuted)
+        #expect(vm.audioSymbolName == "speaker.wave.2.fill")
+        #expect(vm.audioStatusText == "Playing ambient loop & effects")
+
+        // Turn off ambient loop only -> sound effects still play and icon shifts to 1 wave
+        vm.isAmbienceEnabled = false
+        #expect(!sound.isAmbienceEnabled)
+        #expect(sound.isSoundEffectsEnabled)
+        #expect(!vm.isAllAudioMuted)
+        #expect(vm.audioSymbolName == "speaker.wave.1.fill")
+        #expect(vm.audioStatusText == "Sound effects only")
+
+        vm.startNewMatch(configuration: MatchConfiguration(waveTileMode: .disabled, seed: 515))
+        vm.perform(.rollDice)
+        #expect(sound.playedEffects.contains(.diceRoll))
+        let countAfterFirstRoll = sound.playedEffects.count
+
+        // Turn off sound effects while turning ambient loop back on -> SFX suppressed
+        vm.isSoundEffectsEnabled = false
+        vm.isAmbienceEnabled = true
+        #expect(!sound.isSoundEffectsEnabled)
+        #expect(sound.isAmbienceEnabled)
+        #expect(!vm.isAllAudioMuted)
+        #expect(vm.audioSymbolName == "speaker.wave.1.fill")
+        #expect(vm.audioStatusText == "Ambient loop only")
+
+        sound.play(.coinGain)
+        #expect(sound.playedEffects.count == countAfterFirstRoll)
+
+        // Silence all and re-enable all via setAllAudioEnabled
+        vm.setAllAudioEnabled(false)
+        #expect(vm.isAllAudioMuted)
+        #expect(vm.audioSymbolName == "speaker.slash.fill")
+        #expect(vm.audioStatusText == "All audio silenced")
+
+        vm.setAllAudioEnabled(true)
+        #expect(!vm.isAllAudioMuted)
+        #expect(vm.audioSymbolName == "speaker.wave.2.fill")
+
+        // 2. UserDefaults legacy migration & independent persistence on SynthesizedSoundEngine
+        let suiteName = "dev.psenger.TwinTrails.AudioTest.\(UUID().uuidString)"
+        let defaults = try #require(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        // Legacy muted=true migrates both channels to false
+        defaults.set(true, forKey: SynthesizedSoundEngine.legacyMuteDefaultsKey)
+        let migratedEngine = SynthesizedSoundEngine(defaults: defaults, enableHardware: false)
+        #expect(!migratedEngine.isSoundEffectsEnabled)
+        #expect(!migratedEngine.isAmbienceEnabled)
+        #expect(migratedEngine.isAllMuted)
+
+        // Turning on sound effects while leaving ambience off persists independently
+        migratedEngine.isSoundEffectsEnabled = true
+        let reloadedEngine = SynthesizedSoundEngine(defaults: defaults, enableHardware: false)
+        #expect(reloadedEngine.isSoundEffectsEnabled)
+        #expect(!reloadedEngine.isAmbienceEnabled)
+        #expect(!reloadedEngine.isAllMuted)
+    }
+
     @Test @MainActor func setupViewDefaultsToHumanVsHumanAndCreatesAIConfigurations() {
         let defaultConfig = SetupView.makeConfiguration()
         #expect(defaultConfig.purpleController == .human)

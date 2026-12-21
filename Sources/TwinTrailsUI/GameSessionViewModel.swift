@@ -71,6 +71,7 @@ public final class GameSessionViewModel {
     public var showingLoadSheet: Bool = false
     public var showingMoveLog: Bool = false
     public var showingLiveScores: Bool = false
+    public var showingAudioPopover: Bool = false
     public var activeDiceRoll: DiceRollAnimation?
     public var activeMeepleAnimation: MeepleHopAnimation?
     public var lastErrorMessage: String?
@@ -114,9 +115,43 @@ public final class GameSessionViewModel {
     public let saveSlots: any SaveSlots
     public let soundEngine: SoundPlaying
 
-    public var isMuted: Bool {
+    public var isSoundEffectsEnabled: Bool {
         didSet {
-            soundEngine.isMuted = isMuted
+            soundEngine.isSoundEffectsEnabled = isSoundEffectsEnabled
+        }
+    }
+
+    public var isAmbienceEnabled: Bool {
+        didSet {
+            soundEngine.isAmbienceEnabled = isAmbienceEnabled
+        }
+    }
+
+    public var isAllAudioMuted: Bool {
+        !isSoundEffectsEnabled && !isAmbienceEnabled
+    }
+
+    public var audioSymbolName: String {
+        switch (isSoundEffectsEnabled, isAmbienceEnabled) {
+        case (true, true):
+            return "speaker.wave.2.fill"
+        case (true, false), (false, true):
+            return "speaker.wave.1.fill"
+        case (false, false):
+            return "speaker.slash.fill"
+        }
+    }
+
+    public var audioStatusText: String {
+        switch (isSoundEffectsEnabled, isAmbienceEnabled) {
+        case (true, true):
+            return "Playing ambient loop & effects"
+        case (true, false):
+            return "Sound effects only"
+        case (false, true):
+            return "Ambient loop only"
+        case (false, false):
+            return "All audio silenced"
         }
     }
 
@@ -131,7 +166,8 @@ public final class GameSessionViewModel {
         self.saveSlots = saveSlots ?? FileSaveSlots(directory: saveStore.savesDirectory)
         let engine = soundEngine ?? SynthesizedSoundEngine()
         self.soundEngine = engine
-        self.isMuted = engine.isMuted
+        self.isSoundEffectsEnabled = engine.isSoundEffectsEnabled
+        self.isAmbienceEnabled = engine.isAmbienceEnabled
         self.hasSavedMatch = saveStore.hasAutosave
         self.aiActionDelay = aiActionDelay
         self.waitForAnimationsBeforeAIAction = waitForAnimationsBeforeAIAction
@@ -455,8 +491,9 @@ public final class GameSessionViewModel {
         }
     }
 
-    public func toggleMute() {
-        isMuted.toggle()
+    public func setAllAudioEnabled(_ enabled: Bool) {
+        isSoundEffectsEnabled = enabled
+        isAmbienceEnabled = enabled
     }
 
     public func clearHoverPaths() {

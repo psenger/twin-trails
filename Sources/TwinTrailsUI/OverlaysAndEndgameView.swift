@@ -106,14 +106,19 @@ public struct TopGameToolbar: View {
             .buttonStyle(.bordered)
             .tint(viewModel.showingMoveLog ? TwinTrailsTheme.coastalBlue : nil)
 
-            // Sound & Ambience Silence Toggle
+            // Sound Effects & Island Ambience Bubble Popover
             Button {
-                viewModel.toggleMute()
+                viewModel.showingAudioPopover.toggle()
             } label: {
-                Image(systemName: viewModel.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                Image(systemName: viewModel.audioSymbolName)
+                    .frame(width: 20, height: 14, alignment: .center)
             }
             .buttonStyle(.bordered)
-            .help(viewModel.isMuted ? "Unmute Sound & Ambience" : "Silence Sound & Ambience")
+            .tint(viewModel.showingAudioPopover ? TwinTrailsTheme.coastalBlue : nil)
+            .help("Audio Settings (Sound Effects & Island Ambience)")
+            .popover(isPresented: $viewModel.showingAudioPopover, arrowEdge: .top) {
+                AudioControlsPopover(viewModel: viewModel)
+            }
 
             // Help
             Button {
@@ -134,6 +139,85 @@ public struct TopGameToolbar: View {
         .padding(.vertical, 8)
         .background(TwinTrailsTheme.cardSurface)
         .overlay(Rectangle().frame(height: 1).foregroundStyle(TwinTrailsTheme.subtleBorder), alignment: .bottom)
+    }
+}
+
+public struct AudioControlsPopover: View {
+    @Bindable var viewModel: GameSessionViewModel
+
+    public init(viewModel: GameSessionViewModel) {
+        self.viewModel = viewModel
+    }
+
+    public var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                HStack(spacing: 6) {
+                    Image(systemName: viewModel.audioSymbolName)
+                        .frame(width: 22, alignment: .center)
+                    Text("Audio")
+                }
+                .font(.headline)
+                .foregroundStyle(viewModel.isAllAudioMuted ? TwinTrailsTheme.mutedInk : TwinTrailsTheme.coastalBlue)
+                Spacer(minLength: 8)
+                Button(viewModel.isAllAudioMuted ? "Turn All On" : "Silence All") {
+                    viewModel.setAllAudioEnabled(viewModel.isAllAudioMuted)
+                }
+                .buttonStyle(.plain)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(TwinTrailsTheme.coastalBlue)
+            }
+
+            Divider()
+
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Label("Sound Effects", systemImage: "speaker.wave.2.fill")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(TwinTrailsTheme.sumiInk)
+                    Text("Dice, meeples, coins & chimes")
+                        .font(.caption2)
+                        .foregroundStyle(TwinTrailsTheme.mutedInk)
+                }
+                Spacer(minLength: 8)
+                Toggle("Sound Effects", isOn: $viewModel.isSoundEffectsEnabled)
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                    .controlSize(.small)
+                    .tint(TwinTrailsTheme.coastalBlue)
+            }
+
+            HStack(spacing: 10) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Label("Island Ambience", systemImage: "leaf.fill")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(TwinTrailsTheme.sumiInk)
+                    Text("Mountain, stream & coast loop")
+                        .font(.caption2)
+                        .foregroundStyle(TwinTrailsTheme.mutedInk)
+                }
+                Spacer(minLength: 8)
+                Toggle("Island Ambience", isOn: $viewModel.isAmbienceEnabled)
+                    .labelsHidden()
+                    .toggleStyle(.switch)
+                    .controlSize(.small)
+                    .tint(TwinTrailsTheme.coastalBlue)
+            }
+
+            Divider()
+
+            HStack(spacing: 6) {
+                Circle()
+                    .fill(viewModel.isAllAudioMuted ? TwinTrailsTheme.mutedInk.opacity(0.45) : TwinTrailsTheme.greenPrimary)
+                    .frame(width: 7, height: 7)
+                Text(viewModel.audioStatusText)
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(viewModel.isAllAudioMuted ? TwinTrailsTheme.mutedInk : TwinTrailsTheme.greenPrimary)
+            }
+        }
+        .padding(14)
+        .frame(width: 268)
+        .background(TwinTrailsTheme.cardSurface)
     }
 }
 
