@@ -4,6 +4,8 @@ All notable changes to Twin Trails are documented in this file.
 
 ## [Unreleased]
 
+- Fixed macOS Spotlight and Apps launcher name indexing in `scripts/bundle-app.sh` (removed spaces after commas in `MDItemKeywords`, added `CFBundleAlternateNames` for `TwinTrails`, wrote standard `Contents/PkgInfo`, and removed the redundant `LSHasLocalizedDisplayName` / `en.lproj/InfoPlist.strings` override that caused Launch Services to drop the `"en"` localized name entry).
+
 ## [0.2.0]
 
 - Solo play against a pure-Swift 6 Hierarchical Reinforcement Learning (HRL) AI opponent with five Japanese-themed difficulty levels (**Grasshopper**, **Deshi**, **Tabibito**, **Takumi**, and **Sensei**) and zero Python or third-party runtime dependencies.
