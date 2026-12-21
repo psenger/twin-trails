@@ -210,44 +210,61 @@ public struct SetupView: View {
                     .overlay(RoundedRectangle(cornerRadius: 16).stroke(TwinTrailsTheme.subtleBorder, lineWidth: 1))
 
                     // Sound & Island Ambience Card
-                    VStack(alignment: .leading, spacing: 10) {
-                        HStack {
-                            Label(
-                                "Sound & Ambience",
-                                systemImage: viewModel.isMuted ? "speaker.slash.fill" : "speaker.wave.2.fill"
-                            )
-                            .font(.headline)
-                            .foregroundStyle(viewModel.isMuted ? TwinTrailsTheme.mutedInk : TwinTrailsTheme.coastalBlue)
-                            .lineLimit(1)
+                    VStack(alignment: .leading, spacing: 8) {
+                        Label(
+                            "Sound & Ambience",
+                            systemImage: viewModel.audioSymbolName
+                        )
+                        .font(.headline)
+                        .foregroundStyle(viewModel.isAllAudioMuted ? TwinTrailsTheme.mutedInk : TwinTrailsTheme.coastalBlue)
+                        .lineLimit(1)
 
-                            Spacer(minLength: 8)
-
-                            Toggle(
-                                "Sound & Island Ambience",
-                                isOn: Binding(
-                                    get: { !viewModel.isMuted },
-                                    set: { enabled in viewModel.isMuted = !enabled }
-                                )
-                            )
-                            .labelsHidden()
-                            .toggleStyle(.switch)
-                            .tint(TwinTrailsTheme.coastalBlue)
+                        HStack(spacing: 8) {
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text("Sound Effects")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(TwinTrailsTheme.sumiInk)
+                                Text("Dice, meeples, coins & chimes")
+                                    .font(.caption2)
+                                    .foregroundStyle(TwinTrailsTheme.mutedInk)
+                                    .lineLimit(1)
+                            }
+                            Spacer(minLength: 4)
+                            Toggle("Sound Effects", isOn: $viewModel.isSoundEffectsEnabled)
+                                .labelsHidden()
+                                .toggleStyle(.switch)
+                                .controlSize(.small)
+                                .tint(TwinTrailsTheme.coastalBlue)
                         }
 
-                        Text("Continuous Japanese mountain, stream, coast, and twilight nature loop plus tabletop sound effects.")
-                            .font(.caption)
-                            .foregroundStyle(TwinTrailsTheme.mutedInk)
-                            .fixedSize(horizontal: false, vertical: true)
+                        HStack(spacing: 8) {
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text("Island Ambience")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(TwinTrailsTheme.sumiInk)
+                                Text("Mountain, stream & coast loop")
+                                    .font(.caption2)
+                                    .foregroundStyle(TwinTrailsTheme.mutedInk)
+                                    .lineLimit(1)
+                            }
+                            Spacer(minLength: 4)
+                            Toggle("Island Ambience", isOn: $viewModel.isAmbienceEnabled)
+                                .labelsHidden()
+                                .toggleStyle(.switch)
+                                .controlSize(.small)
+                                .tint(TwinTrailsTheme.coastalBlue)
+                        }
 
                         Spacer(minLength: 0)
 
                         HStack(spacing: 6) {
                             Circle()
-                                .fill(viewModel.isMuted ? TwinTrailsTheme.mutedInk.opacity(0.45) : TwinTrailsTheme.greenPrimary)
+                                .fill(viewModel.isAllAudioMuted ? TwinTrailsTheme.mutedInk.opacity(0.45) : TwinTrailsTheme.greenPrimary)
                                 .frame(width: 7, height: 7)
-                            Text(viewModel.isMuted ? "Silenced" : "Playing ambient island loop")
+                            Text(viewModel.audioStatusText)
                                 .font(.caption2.weight(.semibold))
-                                .foregroundStyle(viewModel.isMuted ? TwinTrailsTheme.mutedInk : TwinTrailsTheme.greenPrimary)
+                                .foregroundStyle(viewModel.isAllAudioMuted ? TwinTrailsTheme.mutedInk : TwinTrailsTheme.greenPrimary)
+                                .lineLimit(1)
                         }
                     }
                     .padding(16)

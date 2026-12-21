@@ -13,12 +13,17 @@ public enum SoundEffect: Sendable {
 
 @MainActor
 public protocol SoundPlaying: AnyObject {
-    var isMuted: Bool { get set }
+    var isSoundEffectsEnabled: Bool { get set }
+    var isAmbienceEnabled: Bool { get set }
     func play(_ effect: SoundEffect)
     func play(_ effect: SoundEffect, after delay: TimeInterval)
 }
 
 public extension SoundPlaying {
+    var isAllMuted: Bool {
+        !isSoundEffectsEnabled && !isAmbienceEnabled
+    }
+
     func play(_ effect: SoundEffect, after delay: TimeInterval) {
         play(effect)
     }
@@ -26,14 +31,30 @@ public extension SoundPlaying {
 
 @MainActor
 public final class SynthesizedSoundEngine: SoundPlaying {
-    private static let muteDefaultsKey = "TwinTrails.SoundMuted"
+    internal static let legacyMuteDefaultsKey = "TwinTrails.SoundMuted"
+    internal static let soundEffectsDefaultsKey = "TwinTrails.SoundEffectsEnabled"
+    internal static let ambienceDefaultsKey = "TwinTrails.AmbienceEnabled"
     private static let ambientTargetVolume: Float = 0.28
 
-    public var isMuted: Bool {
+    private let defaults: UserDefaults
+
+    public var isSoundEffectsEnabled: Bool {
         didSet {
-            UserDefaults.standard.set(isMuted, forKey: Self.muteDefaultsKey)
+            persistAudioPreferences()
+        }
+    }
+
+    public var isAmbienceEnabled: Bool {
+        didSet {
+            persistAudioPreferences()
             updateAmbientPlaybackState()
         }
+    }
+
+    private func persistAudioPreferences() {
+        defaults.set(isSoundEffectsEnabled, forKey: Self.soundEffectsDefaultsKey)
+        defaults.set(isAmbienceEnabled, forKey: Self.ambienceDefaultsKey)
+        defaults.set(isAllMuted, forKey: Self.legacyMuteDefaultsKey)
     }
 
     private var engine: AVAudioEngine?
@@ -46,8 +67,13 @@ public final class SynthesizedSoundEngine: SoundPlaying {
     private var ambientPlayer: AVAudioPlayer?
     private var ambientPauseTask: Task<Void, Never>?
 
-    public init(enableHardware: Bool = true) {
-        self.isMuted = UserDefaults.standard.bool(forKey: Self.muteDefaultsKey)
+    public init(defaults: UserDefaults = .standard, enableHardware: Bool = true) {
+        self.defaults = defaults
+        let legacyMuted = defaults.bool(forKey: Self.legacyMuteDefaultsKey)
+        let hasNewEffectsKey = defaults.object(forKey: Self.soundEffectsDefaultsKey) != nil
+        let hasNewAmbienceKey = defaults.object(forKey: Self.ambienceDefaultsKey) != nil
+        self.isSoundEffectsEnabled = hasNewEffectsKey ? defaults.bool(forKey: Self.soundEffectsDefaultsKey) : !legacyMuted
+        self.isAmbienceEnabled = hasNewAmbienceKey ? defaults.bool(forKey: Self.ambienceDefaultsKey) : !legacyMuted
         if enableHardware {
             setupAudioEngine()
             setupAmbientPlayer()
@@ -80,7 +106,7 @@ public final class SynthesizedSoundEngine: SoundPlaying {
         ambientPauseTask = nil
 
         guard let player = ambientPlayer else { return }
-        if isMuted {
+        if !isAmbienceEnabled {
             if immediate {
                 player.volume = 0
                 if player.isPlaying {
@@ -90,7 +116,7 @@ public final class SynthesizedSoundEngine: SoundPlaying {
                 player.setVolume(0, fadeDuration: 0.35)
                 ambientPauseTask = Task { @MainActor [weak self] in
                     try? await Task.sleep(for: .milliseconds(380))
-                    guard let self, self.isMuted else { return }
+                    guard let self, !self.isAmbienceEnabled else { return }
                     self.ambientPlayer?.pause()
                 }
             }
@@ -127,7 +153,7 @@ public final class SynthesizedSoundEngine: SoundPlaying {
     }
 
     public func play(_ effect: SoundEffect) {
-        guard !isMuted, audioAvailable, !voiceNodes.isEmpty, let engine, engine.isRunning else { return }
+        guard isSoundEffectsEnabled, audioAvailable, !voiceNodes.isEmpty, let engine, engine.isRunning else { return }
         let variation = variationCounter
         variationCounter &+= 1
         guard let buffer = makeBuffer(for: effect, variation: variation) else { return }
@@ -645,13 +671,17 @@ public final class SynthesizedSoundEngine: SoundPlaying {
 
 @MainActor
 public final class NoOpSoundEngine: SoundPlaying {
-    public var isMuted: Bool = false
+    public var isSoundEffectsEnabled: Bool = true
+    public var isAmbienceEnabled: Bool = true
     public private(set) var playedEffects: [SoundEffect] = []
 
-    public init() {}
+    public init(isSoundEffectsEnabled: Bool = true, isAmbienceEnabled: Bool = true) {
+        self.isSoundEffectsEnabled = isSoundEffectsEnabled
+        self.isAmbienceEnabled = isAmbienceEnabled
+    }
 
     public func play(_ effect: SoundEffect) {
-        guard !isMuted else { return }
+        guard isSoundEffectsEnabled else { return }
         playedEffects.append(effect)
     }
 }

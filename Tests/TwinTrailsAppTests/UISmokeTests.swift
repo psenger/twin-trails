@@ -136,4 +136,19 @@ import TwinTrailsEngine
             try png.write(to: URL(fileURLWithPath: "/tmp/setup-check.png"))
         }
     }
+
+    // Render AudioControlsPopover bubble content at 2x for visual inspection
+    setupVM.isAmbienceEnabled = false
+    let audioPopover = AudioControlsPopover(viewModel: setupVM)
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(TwinTrailsTheme.subtleBorder, lineWidth: 1))
+        .padding(8)
+    let audioRenderer = ImageRenderer(content: audioPopover)
+    audioRenderer.scale = 2.0
+    if let cgImage = audioRenderer.cgImage {
+        let rep = NSBitmapImageRep(cgImage: cgImage)
+        if let png = rep.representation(using: .png, properties: [:]) {
+            try png.write(to: URL(fileURLWithPath: "/tmp/audio-popover-check.png"))
+        }
+    }
 }
