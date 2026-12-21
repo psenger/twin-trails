@@ -211,10 +211,11 @@ public struct SetupView: View {
 
                     // Sound & Island Ambience Card
                     VStack(alignment: .leading, spacing: 8) {
-                        Label(
-                            "Sound & Ambience",
-                            systemImage: viewModel.audioSymbolName
-                        )
+                        HStack(spacing: 6) {
+                            Image(systemName: viewModel.audioSymbolName)
+                                .frame(width: 22, alignment: .center)
+                            Text("Sound & Ambience")
+                        }
                         .font(.headline)
                         .foregroundStyle(viewModel.isAllAudioMuted ? TwinTrailsTheme.mutedInk : TwinTrailsTheme.coastalBlue)
                         .lineLimit(1)

@@ -111,6 +111,7 @@ public struct TopGameToolbar: View {
                 viewModel.showingAudioPopover.toggle()
             } label: {
                 Image(systemName: viewModel.audioSymbolName)
+                    .frame(width: 20, height: 14, alignment: .center)
             }
             .buttonStyle(.bordered)
             .tint(viewModel.showingAudioPopover ? TwinTrailsTheme.coastalBlue : nil)
@@ -151,9 +152,13 @@ public struct AudioControlsPopover: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
-                Label("Audio", systemImage: viewModel.audioSymbolName)
-                    .font(.headline)
-                    .foregroundStyle(viewModel.isAllAudioMuted ? TwinTrailsTheme.mutedInk : TwinTrailsTheme.coastalBlue)
+                HStack(spacing: 6) {
+                    Image(systemName: viewModel.audioSymbolName)
+                        .frame(width: 22, alignment: .center)
+                    Text("Audio")
+                }
+                .font(.headline)
+                .foregroundStyle(viewModel.isAllAudioMuted ? TwinTrailsTheme.mutedInk : TwinTrailsTheme.coastalBlue)
                 Spacer(minLength: 8)
                 Button(viewModel.isAllAudioMuted ? "Turn All On" : "Silence All") {
                     viewModel.setAllAudioEnabled(viewModel.isAllAudioMuted)
