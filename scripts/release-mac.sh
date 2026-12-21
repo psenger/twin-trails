@@ -136,6 +136,11 @@ if [[ ! -f $dmg ]]; then
   plist="$app/Contents/Info.plist"
   [[ $(plutil -extract CFBundleShortVersionString raw "$plist") == "$version" ]] || die 'Built app version does not match VERSION.'
   [[ $(plutil -extract CFBundleIdentifier raw "$plist") == "$bundle_id" ]] || die 'Built app has an unexpected bundle ID.'
+  [[ $(plutil -extract CFBundleDisplayName raw "$plist") == "$app_name" ]] || die 'Built app display name does not match expected app name.'
+  [[ -f "$app/Contents/PkgInfo" ]] || die 'Built app is missing Contents/PkgInfo.'
+  ! plutil -extract LSHasLocalizedDisplayName raw "$plist" >/dev/null 2>&1 || die 'Built app must not set LSHasLocalizedDisplayName without multi-locale strings.'
+  keywords=$(plutil -extract MDItemKeywords raw "$plist")
+  [[ "$keywords" != *", "* && "$keywords" != *" ,"* ]] || die 'Built app MDItemKeywords must not contain spaces adjacent to commas.'
   lipo "$app/Contents/MacOS/$exec_name" -verify_arch arm64
   lipo "$app/Contents/MacOS/$exec_name" -verify_arch x86_64
   codesign --force --deep --options runtime --timestamp --sign "$identity" "$app"
