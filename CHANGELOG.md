@@ -4,6 +4,8 @@ All notable changes to Twin Trails are documented in this file.
 
 ## [Unreleased]
 
+## [0.3.0]
+
 - Separated **Sound Effects** and **Island Ambience** into two independent switches persisted across launches (with automatic migration from the legacy mute preference), accessible both in a floating bubble popover anchored to the in-game toolbar speaker button and on the Setup screen card.
 - Fixed macOS Spotlight and Apps launcher name indexing in `scripts/bundle-app.sh` (removed spaces after commas in `MDItemKeywords`, added `CFBundleAlternateNames` for `TwinTrails`, wrote standard `Contents/PkgInfo`, and removed the redundant `LSHasLocalizedDisplayName` / `en.lproj/InfoPlist.strings` override that caused Launch Services to drop the `"en"` localized name entry).
 
