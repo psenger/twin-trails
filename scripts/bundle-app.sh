@@ -66,18 +66,12 @@ cat > "${CONTENTS_DIR}/Info.plist" <<PLIST
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CFBundleAlternateNames</key>
-    <array>
-        <string>TwinTrails</string>
-    </array>
     <key>CFBundleDevelopmentRegion</key>
     <string>en</string>
     <key>CFBundleDisplayName</key>
     <string>${APP_NAME}</string>
     <key>CFBundleExecutable</key>
     <string>${EXEC_NAME}</string>
-    <key>CFBundleGetInfoString</key>
-    <string>${APP_NAME} ${APP_VERSION} — A Journey for Two</string>
     <key>CFBundleIconFile</key>
     <string>AppIcon</string>
     <key>CFBundleIconName</key>
@@ -94,8 +88,6 @@ cat > "${CONTENTS_DIR}/Info.plist" <<PLIST
     <string>${APP_VERSION}</string>
     <key>CFBundleSignature</key>
     <string>????</string>
-    <key>CFBundleSpokenName</key>
-    <string>${APP_NAME}</string>
     <key>CFBundleSupportedPlatforms</key>
     <array>
         <string>MacOSX</string>
@@ -103,11 +95,9 @@ cat > "${CONTENTS_DIR}/Info.plist" <<PLIST
     <key>CFBundleVersion</key>
     <string>${BUILD_NUMBER}</string>
     <key>LSApplicationCategoryType</key>
-    <string>public.app-category.board-games</string>
+    <string>public.app-category.games</string>
     <key>LSMinimumSystemVersion</key>
     <string>14.0</string>
-    <key>MDItemKeywords</key>
-    <string>Twin Trails,TwinTrails,Board Game,Strategy Game,Two Player,Solo AI,Japanese Board Game</string>
     <key>NSHighResolutionCapable</key>
     <true/>
     <key>NSHumanReadableCopyright</key>
