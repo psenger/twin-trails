@@ -7,12 +7,14 @@ EXEC_NAME="TwinTrailsApp"
 BUNDLE_ID="${BUNDLE_ID:-dev.psenger.TwinTrails}"
 BUILD_CONFIG="${1:-release}"
 APP_VERSION="${APP_VERSION:-$(tr -d '[:space:]' < "${ROOT_DIR}/VERSION")}"
-BUILD_NUMBER="${BUILD_NUMBER:-$(date +%Y%m%d.%H%M)}"
+BUILD_NUMBER="${BUILD_NUMBER:-$(git -C "${ROOT_DIR}" rev-list --count HEAD 2>/dev/null || echo 1)}"
 BUILT_AT="${BUILT_AT:-$(LC_ALL=C date '+%-d %b %Y at %H:%M')}"
 OUTPUT_DIR="${OUTPUT_DIR:-${ROOT_DIR}/build}"
 UNIVERSAL="${UNIVERSAL:-0}"
 SIGNING_IDENTITY="${SIGNING_IDENTITY:--}"
 SKIP_SIGNING="${SKIP_SIGNING:-0}"
+SPARKLE_FEED_URL="${SPARKLE_FEED_URL:-https://github.com/psenger/twin-trails/releases/latest/download/appcast.xml}"
+SPARKLE_PUBLIC_ED_KEY="${SPARKLE_PUBLIC_ED_KEY:-OehnNYBSfu5qETn95IzqjqhZAYkJ2DJvIwsC8Ej/TFM=}"
 
 BUILD_ARGS=(-c "${BUILD_CONFIG}")
 if [[ -n "${SWIFT_BUILD_FLAGS:-}" ]]; then
@@ -57,6 +59,21 @@ for bundle in "${BIN_DIR}"/*.bundle; do
     cp -R "${bundle}" "${RESOURCES_DIR}/"
 done
 shopt -u nullglob
+
+# Embed Sparkle.framework and ensure runtime search path includes Contents/Frameworks
+SPARKLE_SRC=""
+if [[ -d "${BIN_DIR}/Sparkle.framework" ]]; then
+    SPARKLE_SRC="${BIN_DIR}/Sparkle.framework"
+elif [[ -d "${ROOT_DIR}/.build/artifacts/sparkle/Sparkle/Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework" ]]; then
+    SPARKLE_SRC="${ROOT_DIR}/.build/artifacts/sparkle/Sparkle/Sparkle.xcframework/macos-arm64_x86_64/Sparkle.framework"
+fi
+if [[ -n "${SPARKLE_SRC}" ]]; then
+    mkdir -p "${CONTENTS_DIR}/Frameworks"
+    ditto "${SPARKLE_SRC}" "${CONTENTS_DIR}/Frameworks/Sparkle.framework"
+    if ! otool -l "${MACOS_DIR}/${EXEC_NAME}" | grep -q "@executable_path/../Frameworks"; then
+        install_name_tool -add_rpath "@executable_path/../Frameworks" "${MACOS_DIR}/${EXEC_NAME}"
+    fi
+fi
 
 # Write standard macOS bundle PkgInfo
 printf 'APPL????' > "${CONTENTS_DIR}/PkgInfo"
@@ -104,6 +121,14 @@ cat > "${CONTENTS_DIR}/Info.plist" <<PLIST
     <string>Copyright © 2026 Philip Senger</string>
     <key>NSPrincipalClass</key>
     <string>NSApplication</string>
+    <key>SUAutomaticallyUpdate</key>
+    <true/>
+    <key>SUEnableAutomaticChecks</key>
+    <true/>
+    <key>SUFeedURL</key>
+    <string>${SPARKLE_FEED_URL}</string>
+    <key>SUPublicEDKey</key>
+    <string>${SPARKLE_PUBLIC_ED_KEY}</string>
     <key>TwinTrailsBuilt</key>
     <string>${BUILT_AT}</string>
 </dict>
@@ -111,16 +136,31 @@ cat > "${CONTENTS_DIR}/Info.plist" <<PLIST
 PLIST
 
 if [[ "${SKIP_SIGNING}" != "1" ]]; then
+    sign_flags=(--force)
+    if [[ "${SIGNING_IDENTITY}" != "-" ]]; then
+        sign_flags+=(--options runtime --timestamp)
+    fi
+    sign_item() {
+        codesign "${sign_flags[@]}" --sign "${SIGNING_IDENTITY}" "$1"
+    }
+
+    if [[ -d "${CONTENTS_DIR}/Frameworks/Sparkle.framework" ]]; then
+        SPARKLE_FW="${CONTENTS_DIR}/Frameworks/Sparkle.framework"
+        while IFS= read -r -d '' xpc; do sign_item "${xpc}"; done < <(find "${SPARKLE_FW}" -name "*.xpc" -print0)
+        while IFS= read -r -d '' helper; do sign_item "${helper}"; done < <(find "${SPARKLE_FW}" -name "Updater.app" -print0)
+        while IFS= read -r -d '' autoupdate; do sign_item "${autoupdate}"; done < <(find "${SPARKLE_FW}" -name "Autoupdate" -type f -print0)
+        sign_item "${SPARKLE_FW}"
+    elif [[ -d "${CONTENTS_DIR}/Frameworks" ]]; then
+        find "${CONTENTS_DIR}/Frameworks" -depth \( -name "*.framework" -o -name "*.dylib" -o -name "*.xpc" -o -name "*.app" \) -print0 | \
+            while IFS= read -r -d '' nested; do
+                sign_item "${nested}"
+            done
+    fi
+
     if [[ "${SIGNING_IDENTITY}" == "-" ]]; then
-        codesign --force --sign - "${APP_BUNDLE}" >/dev/null 2>&1 || true
+        sign_item "${APP_BUNDLE}" >/dev/null 2>&1 || true
     else
-        if [[ -d "${CONTENTS_DIR}/Frameworks" ]]; then
-            find "${CONTENTS_DIR}/Frameworks" -depth \( -name "*.framework" -o -name "*.dylib" -o -name "*.xpc" -o -name "*.app" \) -print0 | \
-                while IFS= read -r -d '' nested; do
-                    codesign --force --options runtime --timestamp --sign "${SIGNING_IDENTITY}" "${nested}"
-                done
-        fi
-        codesign --force --options runtime --timestamp --sign "${SIGNING_IDENTITY}" "${APP_BUNDLE}"
+        sign_item "${APP_BUNDLE}"
         codesign --verify --deep --strict --verbose=2 "${APP_BUNDLE}"
     fi
 fi
