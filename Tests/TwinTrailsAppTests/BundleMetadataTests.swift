@@ -36,24 +36,18 @@ import Testing
     #expect(dict["CFBundleDevelopmentRegion"] as? String == "en")
     #expect(dict["CFBundlePackageType"] as? String == "APPL")
     #expect(dict["CFBundleSignature"] as? String == "????")
-    #expect(dict["LSApplicationCategoryType"] as? String == "public.app-category.board-games")
+    #expect(dict["LSApplicationCategoryType"] as? String == "public.app-category.games")
     #expect(dict["CFBundleSupportedPlatforms"] as? [String] == ["MacOSX"])
 
-    // Alternate names allow searching without spaces ("TwinTrails")
-    let alternateNames = try #require(dict["CFBundleAlternateNames"] as? [String])
-    #expect(alternateNames.contains("TwinTrails"))
+    // Keep Info.plist minimal and aligned with saltmarsh-isles and spanning-the-stars.
+    // Omit extra Spotlight keys that are not used by the working bundles.
+    #expect(dict["MDItemKeywords"] == nil)
+    #expect(dict["CFBundleAlternateNames"] == nil)
+    #expect(dict["CFBundleSpokenName"] == nil)
+    #expect(dict["CFBundleGetInfoString"] == nil)
 
     // Do not set LSHasLocalizedDisplayName or CFBundleLocalizations without multi-locale strings;
     // it causes Launch Services to drop "en" from localizedNames.
     #expect(dict["LSHasLocalizedDisplayName"] == nil)
     #expect(dict["CFBundleLocalizations"] == nil)
-
-    // Application.mdimporter splits MDItemKeywords strictly on ',' (not ', ').
-    let keywordsValue = try #require(dict["MDItemKeywords"] as? String)
-    #expect(!keywordsValue.contains(", "), "MDItemKeywords must not contain spaces after commas: \(keywordsValue)")
-    #expect(!keywordsValue.contains(" ,"), "MDItemKeywords must not contain spaces before commas: \(keywordsValue)")
-    let tokens = keywordsValue.split(separator: ",").map(String.init)
-    #expect(tokens.contains("Twin Trails"))
-    #expect(tokens.contains("TwinTrails"))
-    #expect(tokens.contains("Board Game"))
 }
