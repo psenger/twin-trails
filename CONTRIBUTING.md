@@ -90,9 +90,9 @@ Verified against the active repository ruleset `default-branch-protection`
   Recent history uses PR merge commits (`Merge pull request #<n> from ...`).
 - **Delete head branch on merge**: enabled (`deleteBranchOnMerge: true`).
 - **CI status checks**: [`.github/workflows/ci.yml`](./.github/workflows/ci.yml)
-  runs `make test` and `make headless-test` on `macos-15` for PRs and pushes to
-  `main`. It is not yet configured as a required status check in ruleset
-  `29973807`.
+  runs fast unit/integration tests (`make test`) on `macos-15` for PRs and
+  pushes to `main`. It is not yet configured as a required status check in
+  ruleset `29973807`.
 - Repository admins hold bypass permission (`actor_id: 5`, `always`).
 
 ### How to cut a branch
@@ -282,12 +282,17 @@ Code style expectations:
 
 ### CI quality gates
 
-[`.github/workflows/ci.yml`](./.github/workflows/ci.yml) runs on `macos-15` for
-every pull request and push to `main`:
+[`.github/workflows/ci.yml`](./.github/workflows/ci.yml) runs on `macos-15` on
+`pull_request` (targeting `main`) and `push` (to `main` only, avoiding duplicate
+runs):
 
-- `make test` (all `TwinTrailsEngineTests`, `TwinTrailsAITests`, and
-  `TwinTrailsAppTests` suites)
-- `make headless-test` (deterministic replay verification across all Wave modes)
+- `make test` — fast, deterministic unit and integration tests
+  (`TwinTrailsEngineTests`, `TwinTrailsAITests`, and `TwinTrailsAppTests`).
+
+Long-running release-mode simulations, benchmarks, and tuning runs
+(`make headless-test`, `make benchmark-ai`, `scripts/benchmark-ai.sh`, and
+`make train-ai`) are **not** run in CI and are strictly local manual pre-PR
+checks when you change the relevant code.
 
 The workflow is not yet enforced as a required status check in the
 `default-branch-protection` ruleset (`29973807`). Check the PR Checks tab
