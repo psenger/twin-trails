@@ -34,13 +34,43 @@ version=$(git show "$commit:VERSION" | tr -d '[:space:]')
 
 tag=v$version
 asset=TwinTrails-$version.dmg
+appcast_asset=appcast.xml
 release_dir="$root/build/distribution/$tag/$commit"
 dmg="$release_dir/$asset"
+appcast="$release_dir/$appcast_asset"
 receipt="$release_dir/notary-submission.plist"
+build_number=$(git rev-list --count "$commit")
+sparkle_account="${SPARKLE_KEY_ACCOUNT:-twin-trails}"
 profile=(--keychain-profile "${NOTARY_PROFILE:-twin-trails}")
 if [[ -n ${NOTARY_KEYCHAIN:-} ]]; then
   profile+=(--keychain "$NOTARY_KEYCHAIN")
 fi
+
+find_generate_appcast() {
+  if [[ -n ${SPARKLE_BIN:-} && -x "$SPARKLE_BIN/generate_appcast" ]]; then
+    printf '%s\n' "$SPARKLE_BIN/generate_appcast"
+  elif [[ -x "$root/.build/artifacts/sparkle/Sparkle/bin/generate_appcast" ]]; then
+    printf '%s\n' "$root/.build/artifacts/sparkle/Sparkle/bin/generate_appcast"
+  elif command -v generate_appcast >/dev/null 2>&1; then
+    command -v generate_appcast
+  else
+    return 1
+  fi
+}
+
+extract_release_notes() {
+  local out=$1
+  if git cat-file -e "$commit:CHANGELOG.md" 2>/dev/null; then
+    git show "$commit:CHANGELOG.md" | awk -v heading="## [$version]" '
+      index($0, heading) == 1 { active = 1; next }
+      active && /^## / { exit }
+      active { print }
+    ' > "$out"
+    grep -q '[^[:space:]]' "$out" || die "Add a [$version] section with release notes to CHANGELOG.md."
+  else
+    : > "$out"
+  fi
+}
 
 remote_tag_commit() {
   git ls-remote --tags origin "refs/tags/$tag" "refs/tags/$tag^{}" | awk -v tag="refs/tags/$tag" '
@@ -126,6 +156,7 @@ if [[ ! -f $dmg ]]; then
   (
     cd "$source_dir"
     APP_VERSION="$version" \
+    BUILD_NUMBER="$build_number" \
     BUNDLE_ID="$bundle_id" \
     UNIVERSAL=1 \
     SKIP_SIGNING=1 \
@@ -135,9 +166,13 @@ if [[ ! -f $dmg ]]; then
   app="$package_dir/$app_name.app"
   plist="$app/Contents/Info.plist"
   [[ $(plutil -extract CFBundleShortVersionString raw "$plist") == "$version" ]] || die 'Built app version does not match VERSION.'
+  [[ $(plutil -extract CFBundleVersion raw "$plist") == "$build_number" ]] || die 'Built app build number does not match monotonic commit count.'
   [[ $(plutil -extract CFBundleIdentifier raw "$plist") == "$bundle_id" ]] || die 'Built app has an unexpected bundle ID.'
   [[ $(plutil -extract CFBundleDisplayName raw "$plist") == "$app_name" ]] || die 'Built app display name does not match expected app name.'
   [[ -f "$app/Contents/PkgInfo" ]] || die 'Built app is missing Contents/PkgInfo.'
+  [[ -d "$app/Contents/Frameworks/Sparkle.framework" ]] || die 'Built app is missing embedded Sparkle.framework.'
+  [[ -n $(plutil -extract SUFeedURL raw "$plist" 2>/dev/null || true) ]] || die 'Built app is missing SUFeedURL.'
+  [[ -n $(plutil -extract SUPublicEDKey raw "$plist" 2>/dev/null || true) ]] || die 'Built app is missing SUPublicEDKey.'
   ! plutil -extract LSHasLocalizedDisplayName raw "$plist" >/dev/null 2>&1 || die 'Built app must not set LSHasLocalizedDisplayName without multi-locale strings.'
   if plutil -extract MDItemKeywords raw "$plist" >/dev/null 2>&1; then
     keywords=$(plutil -extract MDItemKeywords raw "$plist")
@@ -145,12 +180,12 @@ if [[ ! -f $dmg ]]; then
   fi
   lipo "$app/Contents/MacOS/$exec_name" -verify_arch arm64
   lipo "$app/Contents/MacOS/$exec_name" -verify_arch x86_64
-  if [[ -d "$app/Contents/Frameworks" ]]; then
-    find "$app/Contents/Frameworks" -depth \( -name "*.framework" -o -name "*.dylib" -o -name "*.xpc" -o -name "*.app" \) -print0 | \
-      while IFS= read -r -d '' nested; do
-        codesign --force --options runtime --timestamp --sign "$identity" "$nested"
-      done
-  fi
+  sign_nested() { codesign --force --options runtime --timestamp --sign "$identity" "$1"; }
+  sparkle_fw="$app/Contents/Frameworks/Sparkle.framework"
+  while IFS= read -r -d '' xpc; do sign_nested "$xpc"; done < <(find "$sparkle_fw" -name "*.xpc" -print0)
+  while IFS= read -r -d '' helper; do sign_nested "$helper"; done < <(find "$sparkle_fw" -name "Updater.app" -print0)
+  while IFS= read -r -d '' autoupdate; do sign_nested "$autoupdate"; done < <(find "$sparkle_fw" -name "Autoupdate" -type f -print0)
+  sign_nested "$sparkle_fw"
   codesign --force --options runtime --timestamp --sign "$identity" "$app"
   codesign --verify --deep --strict --verbose=2 "$app"
   ln -s /Applications "$package_dir/Applications"
@@ -187,14 +222,38 @@ if [[ $action == dmg ]]; then exit 0; fi
 notes="$scratch/notes.md"
 notes_option=(--generate-notes)
 if git cat-file -e "$commit:CHANGELOG.md" 2>/dev/null; then
-  git show "$commit:CHANGELOG.md" | awk -v heading="## [$version]" '
-    index($0, heading) == 1 { active = 1; next }
-    active && /^## / { exit }
-    active { print }
-  ' > "$notes"
-  grep -q '[^[:space:]]' "$notes" || die "Add a [$version] section with release notes to CHANGELOG.md."
+  extract_release_notes "$notes"
   notes_option=(--notes-file "$notes")
 fi
+
+# Generate and sign Sparkle appcast.xml from the final notarized & stapled DMG.
+gen_appcast=$(find_generate_appcast) || die 'Sparkle generate_appcast not found. Run swift package resolve or set SPARKLE_BIN.'
+appcast_dir="$scratch/appcast"
+mkdir -p "$appcast_dir"
+cp "$dmg" "$appcast_dir/$asset"
+if [[ -s $notes ]]; then
+  cp "$notes" "$appcast_dir/TwinTrails-$version.md"
+fi
+appcast_args=(
+  --download-url-prefix "https://github.com/$repo/releases/download/$tag/"
+  --link "https://github.com/$repo/releases/tag/$tag"
+  --full-release-notes-url "https://github.com/$repo/blob/$tag/CHANGELOG.md"
+  --embed-release-notes
+)
+if [[ -n ${SPARKLE_ED_PRIVATE_KEY_FILE:-} ]]; then
+  appcast_args+=(--ed-key-file "$SPARKLE_ED_PRIVATE_KEY_FILE")
+else
+  appcast_args+=(--account "$sparkle_account")
+fi
+"$gen_appcast" "${appcast_args[@]}" "$appcast_dir"
+[[ -f "$appcast_dir/$appcast_asset" ]] || die 'generate_appcast did not produce appcast.xml.'
+for pattern in \
+  'sparkle:edSignature="[^"]' \
+  "<sparkle:shortVersionString>${version//./\\.}</sparkle:shortVersionString>" \
+  "/releases/download/${tag//./\\.}/TwinTrails-${version//./\\.}\\.dmg\""; do
+  grep -qE "$pattern" "$appcast_dir/$appcast_asset" || die "appcast.xml missing expected entry: $pattern"
+done
+mv "$appcast_dir/$appcast_asset" "$appcast"
 
 check_remote_release
 if [[ -z $existing ]]; then
@@ -208,6 +267,7 @@ uploaded=$(gh release view "$tag" --repo "$repo" --json assets \
 if [[ -z $uploaded ]]; then
   gh release upload "$tag" "$dmg" --repo "$repo"
 fi
+gh release upload "$tag" "$appcast" --repo "$repo" --clobber
 download_asset "$scratch/draft.dmg"
 if [[ $action == publish ]]; then
   check_remote_release

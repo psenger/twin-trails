@@ -32,6 +32,12 @@ let package = Package(
             targets: ["TwinTrailsTrainer"]
         )
     ],
+    dependencies: [
+        .package(
+            url: "https://github.com/sparkle-project/Sparkle",
+            revision: "7653e0fd5fedeac1951de8059ca891396f8b808c"
+        )
+    ],
     targets: [
         .target(
             name: "TwinTrailsEngine",
@@ -56,7 +62,11 @@ let package = Package(
         ),
         .executableTarget(
             name: "TwinTrailsApp",
-            dependencies: ["TwinTrailsEngine", "TwinTrailsUI"],
+            dependencies: [
+                "TwinTrailsEngine",
+                "TwinTrailsUI",
+                .product(name: "Sparkle", package: "Sparkle")
+            ],
             path: "Sources/TwinTrailsApp"
         ),
         .executableTarget(
