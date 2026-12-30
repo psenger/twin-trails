@@ -139,11 +139,19 @@ if [[ ! -f $dmg ]]; then
   [[ $(plutil -extract CFBundleDisplayName raw "$plist") == "$app_name" ]] || die 'Built app display name does not match expected app name.'
   [[ -f "$app/Contents/PkgInfo" ]] || die 'Built app is missing Contents/PkgInfo.'
   ! plutil -extract LSHasLocalizedDisplayName raw "$plist" >/dev/null 2>&1 || die 'Built app must not set LSHasLocalizedDisplayName without multi-locale strings.'
-  keywords=$(plutil -extract MDItemKeywords raw "$plist")
-  [[ "$keywords" != *", "* && "$keywords" != *" ,"* ]] || die 'Built app MDItemKeywords must not contain spaces adjacent to commas.'
+  if plutil -extract MDItemKeywords raw "$plist" >/dev/null 2>&1; then
+    keywords=$(plutil -extract MDItemKeywords raw "$plist")
+    [[ "$keywords" != *", "* && "$keywords" != *" ,"* ]] || die 'Built app MDItemKeywords must not contain spaces adjacent to commas.'
+  fi
   lipo "$app/Contents/MacOS/$exec_name" -verify_arch arm64
   lipo "$app/Contents/MacOS/$exec_name" -verify_arch x86_64
-  codesign --force --deep --options runtime --timestamp --sign "$identity" "$app"
+  if [[ -d "$app/Contents/Frameworks" ]]; then
+    find "$app/Contents/Frameworks" -depth \( -name "*.framework" -o -name "*.dylib" -o -name "*.xpc" -o -name "*.app" \) -print0 | \
+      while IFS= read -r -d '' nested; do
+        codesign --force --options runtime --timestamp --sign "$identity" "$nested"
+      done
+  fi
+  codesign --force --options runtime --timestamp --sign "$identity" "$app"
   codesign --verify --deep --strict --verbose=2 "$app"
   ln -s /Applications "$package_dir/Applications"
   hdiutil create -volname "$app_name" -srcfolder "$package_dir" -ov -format UDZO "$scratch/$asset"
