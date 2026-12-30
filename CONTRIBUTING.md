@@ -15,7 +15,6 @@ Governance documents not yet in this repository (tracked under issue
 [#18](https://github.com/psenger/twin-trails/issues/18)):
 
 - `SECURITY.md` — tracked in [#14](https://github.com/psenger/twin-trails/issues/14)
-- GitHub Actions CI workflow — tracked in [#15](https://github.com/psenger/twin-trails/issues/15)
 - `LICENSE`, `CODE_OF_CONDUCT.md`, `.github/CODEOWNERS`, and PR template —
   tracked in [#16](https://github.com/psenger/twin-trails/issues/16)
 - `AGENTS.md` — tracked in [#17](https://github.com/psenger/twin-trails/issues/17)
@@ -90,8 +89,10 @@ Verified against the active repository ruleset `default-branch-protection`
 - **Allowed merge methods**: `merge`, `squash`, and `rebase` are all enabled.
   Recent history uses PR merge commits (`Merge pull request #<n> from ...`).
 - **Delete head branch on merge**: enabled (`deleteBranchOnMerge: true`).
-- **Required CI status checks**: none configured yet
-  ([#15](https://github.com/psenger/twin-trails/issues/15)).
+- **CI status checks**: [`.github/workflows/ci.yml`](./.github/workflows/ci.yml)
+  runs `make test` and `make headless-test` on `macos-15` for PRs and pushes to
+  `main`. It is not yet configured as a required status check in ruleset
+  `29973807`.
 - Repository admins hold bypass permission (`actor_id: 5`, `always`).
 
 ### How to cut a branch
@@ -281,10 +282,16 @@ Code style expectations:
 
 ### CI quality gates
 
-No GitHub Actions workflows exist yet, so there are currently no automated
-required status checks on PRs. Run the commands above locally and record the
-results in your PR description (tracked in
-[#15](https://github.com/psenger/twin-trails/issues/15)).
+[`.github/workflows/ci.yml`](./.github/workflows/ci.yml) runs on `macos-15` for
+every pull request and push to `main`:
+
+- `make test` (all `TwinTrailsEngineTests`, `TwinTrailsAITests`, and
+  `TwinTrailsAppTests` suites)
+- `make headless-test` (deterministic replay verification across all Wave modes)
+
+The workflow is not yet enforced as a required status check in the
+`default-branch-protection` ruleset (`29973807`). Check the PR Checks tab
+before merging.
 
 ### Definition of Done (DoD)
 
