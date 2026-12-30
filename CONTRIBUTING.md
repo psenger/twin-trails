@@ -89,7 +89,7 @@ Verified against the active repository ruleset `default-branch-protection`
 - **Delete head branch on merge**: enabled (`deleteBranchOnMerge: true`).
 - **CI status checks**: [`.github/workflows/ci.yml`](./.github/workflows/ci.yml)
   runs fast unit/integration tests (`make test`) on `macos-15` for PRs and
-  pushes to `main`. It is not yet configured as a required status check in
+  pushes to `main`. `Swift unit tests` is a **required status check** in
   ruleset `29973807`.
 - Repository admins hold bypass permission (`actor_id: 5`, `always`).
 
@@ -294,9 +294,8 @@ Long-running release-mode simulations, benchmarks, and tuning runs
 `make train-ai`) are **not** run in CI and are strictly local manual pre-PR
 checks when you change the relevant code.
 
-The workflow is not yet enforced as a required status check in the
-`default-branch-protection` ruleset (`29973807`). Check the PR Checks tab
-before merging.
+`Swift unit tests` is enforced as a **required status check** in the
+`default-branch-protection` ruleset (`29973807`).
 
 ### Definition of Done (DoD)
 

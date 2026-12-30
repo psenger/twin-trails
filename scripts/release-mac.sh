@@ -272,7 +272,7 @@ download_asset "$scratch/draft.dmg"
 if [[ $action == publish ]]; then
   check_remote_release
   [[ -n $existing ]] || die "$tag no longer has a GitHub draft."
-  gh release edit "$tag" --repo "$repo" --target "$commit" --draft=false
+  gh release edit "$tag" --repo "$repo" --target "$commit" --draft=false --latest
   [[ $(remote_tag_commit) == "$commit" ]] || die "GitHub has not resolved $tag to $commit."
   published=$(gh release view "$tag" --repo "$repo" --json isDraft --jq .isDraft)
   [[ $published == false ]] || die "$tag is still a draft."
