@@ -7,17 +7,14 @@ agents**, covering issue intake through a published macOS release.
 ## Before you start
 
 Read the project overview in [README.md](./README.md) and recent changes in
-[CHANGELOG.md](./CHANGELOG.md). For AI coding agents, also review the OpenSpec
-instructions under [.agents/](./.agents/) and [.claude/](./.claude/) (see
-[Agentic SDLC](#agentic-sdlc)).
+[CHANGELOG.md](./CHANGELOG.md). Please follow our
+[Code of Conduct](./CODE_OF_CONDUCT.md) and review [SECURITY.md](./SECURITY.md)
+before reporting security issues. All contributions are licensed under the
+[MIT License](./LICENSE).
 
-Governance documents not yet in this repository (tracked under issue
-[#18](https://github.com/psenger/twin-trails/issues/18)):
-
-- `SECURITY.md` — tracked in [#14](https://github.com/psenger/twin-trails/issues/14)
-- `LICENSE`, `CODE_OF_CONDUCT.md`, `.github/CODEOWNERS`, and PR template —
-  tracked in [#16](https://github.com/psenger/twin-trails/issues/16)
-- `AGENTS.md` — tracked in [#17](https://github.com/psenger/twin-trails/issues/17)
+AI coding agents should read [AGENTS.md](./AGENTS.md) first, along with the
+OpenSpec instructions under [.agents/](./.agents/) and [.claude/](./.claude/)
+(see [Agentic SDLC](#agentic-sdlc)).
 
 ## Raising issues and logging bugs
 
@@ -33,10 +30,9 @@ Use the GitHub issue forms so maintainers and agents get complete context:
   [`.github/ISSUE_TEMPLATE/feature_request.yml`](./.github/ISSUE_TEMPLATE/feature_request.yml)
   — include the problem, proposed change, affected area, whether it changes game
   rules, and alternatives or workarounds.
-- **Security vulnerabilities**: Do **not** open a public issue for security
-  vulnerabilities. Until `SECURITY.md` is added
-  ([#14](https://github.com/psenger/twin-trails/issues/14)), contact the
-  repository maintainer privately before disclosing details.
+- **Security vulnerabilities**: Do **not** open a public issue. Follow
+  [SECURITY.md](./SECURITY.md) to report vulnerabilities privately via GitHub
+  Security Advisories.
 
 If a bug appears to be a game rule question, check the in-app **Rules & Help
 (`⌘/`)** or [README.md](./README.md#how-to-play) first.
@@ -65,10 +61,12 @@ flowchart LR
   H --> I["Release via make release-prepare / release-dmg"]
 ```
 
-No `.github/CODEOWNERS` file exists yet
-([#16](https://github.com/psenger/twin-trails/issues/16)), and
-`require_code_owner_review` is disabled on GitHub. Any maintainer with write
-access reviews PRs.
+Default repository ownership is defined in
+[`.github/CODEOWNERS`](./.github/CODEOWNERS) (`* @psenger`). Note that
+`require_code_owner_review` is currently disabled in the GitHub ruleset; any
+maintainer with write access reviews PRs. Use
+[`.github/PULL_REQUEST_TEMPLATE.md`](./.github/PULL_REQUEST_TEMPLATE.md) when
+opening a pull request.
 
 ## Branching strategy, cutting branches, and commit conventions
 
@@ -190,7 +188,8 @@ these boundaries intact:
 ## Agentic SDLC
 
 Twin Trails uses **OpenSpec** workflows for structured AI-assisted changes.
-Authoritative instruction files live in:
+Authoritative agent rules and architectural invariants live in
+[AGENTS.md](./AGENTS.md). OpenSpec workflow definitions and skills live in:
 
 - [.agents/skills/](./.agents/skills/) and [.agents/workflows/](./.agents/workflows/)
   (`opsx-explore`, `opsx-propose`, `opsx-apply`, `opsx-update`, `opsx-sync`,
@@ -198,9 +197,6 @@ Authoritative instruction files live in:
 - [.claude/commands/opsx/](./.claude/commands/opsx/) and
   [.claude/skills/](./.claude/skills/)
 - [openspec/config.yaml](./openspec/config.yaml)
-
-A dedicated root `AGENTS.md` does not exist yet (tracked in
-[#17](https://github.com/psenger/twin-trails/issues/17)).
 
 - **Autonomous actions** (on a feature branch): explore code, draft/update
   OpenSpec proposals and tasks, implement scoped changes, add tests, run
@@ -233,6 +229,10 @@ OpenSpec specs and change artifacts live under [openspec/](./openspec/):
 |---|---|---|
 | [README.md](./README.md) | Overview, game rules summary, architecture tree, quick commands | Root uppercase |
 | [CONTRIBUTING.md](./CONTRIBUTING.md) | SDLC, branching, DoD, agentic workflow, doc map | Root uppercase |
+| [AGENTS.md](./AGENTS.md) | AI agent commands, invariants, and CI rules | Root uppercase |
+| [SECURITY.md](./SECURITY.md) | Supported versions and private vulnerability reporting | Root uppercase |
+| [CODE_OF_CONDUCT.md](./CODE_OF_CONDUCT.md) | Community conduct expectations | Root uppercase |
+| [LICENSE](./LICENSE) | MIT License | Root uppercase |
 | [CHANGELOG.md](./CHANGELOG.md) | Release notes and `## [Unreleased]` bullets | Root uppercase |
 | `docs/*.md` | Deep runbooks and verified benchmark reports | `kebab-case.md` |
 | `docs/assets/*` | README SVGs and social preview image | `kebab-case.{svg,png}` |
