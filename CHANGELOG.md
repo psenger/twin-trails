@@ -4,6 +4,13 @@ All notable changes to Twin Trails are documented in this file.
 
 ## [Unreleased]
 
+## [0.4.0]
+
+- **In-app auto-updates with Sparkle 2.** Twin Trails now checks for updates automatically, silently downloads and installs new versions on quit by default, and offers a non-modal update banner when automatic installation is turned off in **Settings ▸ Updates** (with **Check for Updates…** in the app menu).
+- Aligned macOS `Info.plist` metadata with minimal working app bundles (`public.app-category.games`, removed extra Spotlight keys) and switched build numbers to monotonic commit counts (#11, #12).
+- Updated macOS code signing in `scripts/bundle-app.sh` and `scripts/release-mac.sh` to sign nested frameworks and Sparkle helpers deepest-first without `--deep`, and to generate and validate EdDSA-signed `appcast.xml` feeds during release publishing (#12, #13).
+- Added fast unit-test CI (`.github/workflows/ci.yml`), updated `CONTRIBUTING.md`, and added `AGENTS.md`, `SECURITY.md`, `CODE_OF_CONDUCT.md`, `LICENSE` (MIT), `.github/CODEOWNERS`, `.github/PULL_REQUEST_TEMPLATE.md`, and `docs/sparkle-key-backup.md` (#14, #15, #16, #17, #18).
+
 ## [0.3.0]
 
 - Separated **Sound Effects** and **Island Ambience** into two independent switches persisted across launches (with automatic migration from the legacy mute preference), accessible both in a floating bubble popover anchored to the in-game toolbar speaker button and on the Setup screen card.
