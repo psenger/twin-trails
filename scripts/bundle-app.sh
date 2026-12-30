@@ -122,9 +122,15 @@ PLIST
 
 if [[ "${SKIP_SIGNING}" != "1" ]]; then
     if [[ "${SIGNING_IDENTITY}" == "-" ]]; then
-        codesign --force --deep --sign - "${APP_BUNDLE}" >/dev/null 2>&1 || true
+        codesign --force --sign - "${APP_BUNDLE}" >/dev/null 2>&1 || true
     else
-        codesign --force --deep --options runtime --timestamp --sign "${SIGNING_IDENTITY}" "${APP_BUNDLE}"
+        if [[ -d "${CONTENTS_DIR}/Frameworks" ]]; then
+            find "${CONTENTS_DIR}/Frameworks" -depth \( -name "*.framework" -o -name "*.dylib" -o -name "*.xpc" -o -name "*.app" \) -print0 | \
+                while IFS= read -r -d '' nested; do
+                    codesign --force --options runtime --timestamp --sign "${SIGNING_IDENTITY}" "${nested}"
+                done
+        fi
+        codesign --force --options runtime --timestamp --sign "${SIGNING_IDENTITY}" "${APP_BUNDLE}"
         codesign --verify --deep --strict --verbose=2 "${APP_BUNDLE}"
     fi
 fi
