@@ -121,6 +121,8 @@ cat > "${CONTENTS_DIR}/Info.plist" <<PLIST
     <string>Copyright © 2026 Philip Senger</string>
     <key>NSPrincipalClass</key>
     <string>NSApplication</string>
+    <key>NSRequiresAquaSystemAppearance</key>
+    <true/>
     <key>SUAutomaticallyUpdate</key>
     <true/>
     <key>SUEnableAutomaticChecks</key>

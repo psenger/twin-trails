@@ -91,12 +91,14 @@ struct TwinTrailsMacApp: App {
                 onClearSkipped: { updater.clearSkippedVersion() },
                 onAppearRefresh: { updater.refreshSkippedVersion() }
             )
+            .preferredColorScheme(.light)
         }
     }
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.appearance = NSAppearance(named: .aqua)
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)
     }

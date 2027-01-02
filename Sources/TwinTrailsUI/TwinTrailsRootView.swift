@@ -31,6 +31,7 @@ public struct TwinTrailsRootView: View {
             }
         }
         .focusedSceneValue(\.twinTrailsSession, viewModel)
+        .preferredColorScheme(.light)
     }
 
     private func activeMatchView(state: GameState) -> some View {
