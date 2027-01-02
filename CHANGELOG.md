@@ -4,6 +4,10 @@ All notable changes to Twin Trails are documented in this file.
 
 ## [Unreleased]
 
+## [0.4.1]
+
+- Force Light (Aqua) appearance to keep native controls legible in Dark Mode (#27)
+
 ## [0.4.0]
 
 - **In-app auto-updates with Sparkle 2.** Twin Trails now checks for updates automatically, silently downloads and installs new versions on quit by default, and offers a non-modal update banner when automatic installation is turned off in **Settings ▸ Updates** (with **Check for Updates…** in the app menu).
