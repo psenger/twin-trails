@@ -82,11 +82,9 @@ make release-prepare RELEASE_BUMP=major   # e.g. 0.2.0 -> 1.0.0
 make release-prepare RELEASE_VERSION=0.2.1
 ```
 
-This single command atomically updates all versioned files:
-1. [VERSION](../VERSION) (read by `Makefile`, `scripts/bundle-app.sh` for `CFBundleShortVersionString`, and `scripts/release-mac.sh` for the `v<version>` tag and DMG filename).
-2. [Sources/TwinTrailsEngine/TwinTrailsEngine.swift](../Sources/TwinTrailsEngine/TwinTrailsEngine.swift) (`TwinTrailsEngineInfo.version`).
-3. [Sources/TwinTrailsAI/TwinTrailsAI.swift](../Sources/TwinTrailsAI/TwinTrailsAI.swift) (`TwinTrailsAIModule.version`).
-4. [CHANGELOG.md](../CHANGELOG.md) (moves `## [Unreleased]` notes — or auto-generated `git log` bullets — under `## [<version>]`).
+This single command atomically updates the release metadata files:
+1. [VERSION](../VERSION) (single source of truth, read by `Makefile`, `scripts/bundle-app.sh` for `CFBundleShortVersionString`, `TwinTrailsEngineInfo.version`, `TwinTrailsAIModule.version`, and `scripts/release-mac.sh` for the `v<version>` tag and DMG filename).
+2. [CHANGELOG.md](../CHANGELOG.md) (moves `## [Unreleased]` notes — or auto-generated `git log` bullets — under `## [<version>]`).
 
 ### Step 3. Run verification checks
 
@@ -102,7 +100,7 @@ If you changed the AI model or weights in this release, also run `make benchmark
 Review `git diff` (especially the new section in `CHANGELOG.md`), then open and merge the PR:
 
 ```bash
-git add VERSION CHANGELOG.md Sources/TwinTrailsEngine/TwinTrailsEngine.swift Sources/TwinTrailsAI/TwinTrailsAI.swift
+git add VERSION CHANGELOG.md
 git commit -m "Prepare release $(cat VERSION)"
 git push -u origin HEAD
 gh pr create --base main --title "Prepare release $(cat VERSION)" --body "Bump version and update CHANGELOG.md for release."
