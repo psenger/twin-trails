@@ -4,6 +4,10 @@ All notable changes to Twin Trails are documented in this file.
 
 ## [Unreleased]
 
+## [0.4.2]
+
+- Use VERSION as the single source of truth for release bumps (#26)
+
 ## [0.4.1]
 
 - Force Light (Aqua) appearance to keep native controls legible in Dark Mode (#27)
