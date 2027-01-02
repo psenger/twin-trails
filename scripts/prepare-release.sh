@@ -42,20 +42,12 @@ if [[ ! $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   exit 1
 fi
 
-version_swift_files=(
-  "Sources/TwinTrailsEngine/TwinTrailsEngine.swift"
-  "Sources/TwinTrailsAI/TwinTrailsAI.swift"
-)
-
 scratch=$(mktemp -d)
 restore=false
 cleanup() {
   if $restore; then
     cp "$scratch/VERSION" VERSION
     cp "$scratch/CHANGELOG.md" CHANGELOG.md
-    for idx in "${!version_swift_files[@]}"; do
-      cp "$scratch/swift-$idx" "${version_swift_files[$idx]}"
-    done
   fi
   rm -rf "$scratch"
 }
@@ -66,41 +58,10 @@ trap 'exit 143' TERM
 # Backup all files that will be updated.
 cp VERSION "$scratch/VERSION"
 cp CHANGELOG.md "$scratch/CHANGELOG.md"
-for idx in "${!version_swift_files[@]}"; do
-  file=${version_swift_files[$idx]}
-  if [[ ! -f $file ]]; then
-    printf 'Missing expected version file: %s\n' "$file" >&2
-    exit 1
-  fi
-  cp "$file" "$scratch/swift-$idx"
-done
 
-sync_swift_versions() {
-  for idx in "${!version_swift_files[@]}"; do
-    local file=${version_swift_files[$idx]}
-    local out="$scratch/next-swift-$idx"
-    awk -v ver="$version" '
-      /public static let version = "/ {
-        sub(/public static let version = "[^"]*"/, "public static let version = \"" ver "\"")
-        updated++
-      }
-      { print }
-      END { if (updated != 1) exit 2 }
-    ' "$file" > "$out" || {
-      printf 'Failed to update version constant in %s\n' "$file" >&2
-      exit 1
-    }
-    cp "$out" "$file"
-  done
-}
-
-# If this exact version is already cut in CHANGELOG.md and VERSION, still sync code version files.
 if grep -Fq "## [$version]" CHANGELOG.md; then
   if [[ "$current_version" == "$version" ]]; then
-    restore=true
-    sync_swift_versions
-    restore=false
-    printf 'Synced code version files to %s (VERSION and CHANGELOG.md already contain %s).\n' "$version" "$version"
+    printf 'VERSION and CHANGELOG.md already contain %s.\n' "$version"
     exit 0
   fi
   printf 'CHANGELOG.md already has a section for %s.\n' "$version" >&2
@@ -175,11 +136,10 @@ fi
 restore=true
 printf '%s\n' "$version" > VERSION
 cp "$scratch/next-changelog" CHANGELOG.md
-sync_swift_versions
 restore=false
 
 if $has_unreleased_entries; then
-  printf 'Prepared %s in VERSION, CHANGELOG.md, and Swift module files.\n' "$version"
+  printf 'Prepared %s in VERSION and CHANGELOG.md.\n' "$version"
 else
-  printf 'Prepared %s in VERSION, auto-generated CHANGELOG.md from git log, and synced Swift module files.\n' "$version"
+  printf 'Prepared %s in VERSION and auto-generated CHANGELOG.md from git log.\n' "$version"
 fi

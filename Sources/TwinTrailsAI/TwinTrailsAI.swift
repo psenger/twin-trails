@@ -2,5 +2,5 @@ import Foundation
 import TwinTrailsEngine
 
 public enum TwinTrailsAIModule {
-    public static let version = "0.4.1"
+    public static var version: String { TwinTrailsEngineInfo.version }
 }
